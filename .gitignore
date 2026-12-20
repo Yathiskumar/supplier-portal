@@ -1,0 +1,25 @@
+# dependencies and builds
+node_modules/
+dist/
+build/
+coverage/
+
+# python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# local config and secrets
+.env
+.env.*
+!.env.example
+
+# editor and OS
+.DS_Store
+.vscode/
+.idea/
+
+# assignment brief and notes stay out of the repo
+Cloudworx_*.pdf
+CONTEXT.md
