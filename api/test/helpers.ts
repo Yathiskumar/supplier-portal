@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import request from "supertest";
 import { inject } from "vitest";
 import { createApp } from "../src/app";
+import { loadClock } from "../src/clock";
 import { initModels } from "../src/db";
 import { Part } from "../src/models/part";
 import { Supplier, type SupplierState } from "../src/models/supplier";
@@ -25,6 +26,7 @@ export async function disconnectTestDb(): Promise<void> {
 export async function resetData(): Promise<void> {
   const collections = await mongoose.connection.db!.collections();
   await Promise.all(collections.map((c) => c.deleteMany({})));
+  await loadClock(); // the stored clock offset was just wiped, so forget the cached one too
   await seedIfEmpty();
 }
 

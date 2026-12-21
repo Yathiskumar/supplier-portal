@@ -34,6 +34,7 @@ const rfqSchema = new Schema(
     bidList: { type: [bidSchema], default: [] },
     approval: { type: approvalSchema },
     sentAt: { type: Date },
+    reminderSentAt: { type: Date },
     closedAt: { type: Date },
   },
   { timestamps: true },

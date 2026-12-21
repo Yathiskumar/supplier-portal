@@ -7,6 +7,11 @@ const schema = z.object({
   MONGO_URL: z.string().min(1),
   JWT_SECRET: z.string().min(16),
   SEED_PASSWORD: z.string().min(8),
+  // Turns on the routes that move the clock forward. Leave it off in a real deployment.
+  SIMULATED_CLOCK: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((v) => v === "true"),
 });
 
 export const config = schema.parse(process.env);

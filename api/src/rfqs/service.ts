@@ -4,6 +4,7 @@ import type { AuthUser } from "../auth/token";
 import { now } from "../clock";
 import { inTransaction } from "../db";
 import { HttpError } from "../errors";
+import { Job } from "../models/job";
 import { Rfq, type RfqStatus } from "../models/rfq";
 import { Supplier } from "../models/supplier";
 
@@ -85,6 +86,19 @@ export async function changeRfqStatus(
     );
     if (result.modifiedCount !== 1) {
       throw new HttpError(409, "CONFLICT", "RFQ was changed by someone else. Try again.");
+    }
+
+    // Sending the RFQ also schedules its two deadline jobs, in the same
+    // transaction: an RFQ can never be sent without them.
+    if (to === "sent") {
+      const DAY_MS = 24 * 60 * 60 * 1000;
+      await Job.create(
+        [
+          { type: "rfq.reminder", rfqId, runAt: new Date(rfq.deadline.getTime() - DAY_MS) },
+          { type: "rfq.close", rfqId, runAt: rfq.deadline },
+        ],
+        { session, ordered: true },
+      );
     }
 
     await writeAudit(

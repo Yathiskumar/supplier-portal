@@ -10,6 +10,7 @@ export default defineConfig({
       JWT_SECRET: "test-secret-for-vitest-only",
       SEED_PASSWORD: "test-password",
       MONGO_URL: "unused-in-tests",
+      SIMULATED_CLOCK: "true",
     },
     testTimeout: 20_000,
     hookTimeout: 180_000,

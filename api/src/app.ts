@@ -1,7 +1,9 @@
 import express from "express";
 import { auditRouter } from "./audit/routes";
 import { authRouter } from "./auth/routes";
+import { clockRouter } from "./clock/routes";
 import { errorHandler, HttpError } from "./errors";
+import { notificationRouter } from "./notifications/routes";
 import { quoteRouter } from "./quotes/routes";
 import { rfqRouter } from "./rfqs/routes";
 import { supplierRouter } from "./suppliers/routes";
@@ -18,6 +20,8 @@ export function createApp() {
   app.use("/suppliers", supplierRouter);
   app.use("/rfqs", rfqRouter);
   app.use("/audit", auditRouter);
+  app.use("/clock", clockRouter);
+  app.use("/notifications", notificationRouter);
   app.use(quoteRouter); // /rfqs/:rfqId/quotes and /quotes/:id
 
   app.use((_req, _res) => {

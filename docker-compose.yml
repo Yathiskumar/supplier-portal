@@ -27,6 +27,8 @@ services:
       # Local demo values only. A real deployment supplies its own secrets.
       JWT_SECRET: local-demo-secret-not-for-production
       SEED_PASSWORD: portal-demo-1
+      # Lets the manager move the clock forward to test deadlines.
+      SIMULATED_CLOCK: "true"
     ports:
       - "4000:4000"
     depends_on:
