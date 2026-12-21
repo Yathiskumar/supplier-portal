@@ -15,7 +15,17 @@ const supplierSchema = new Schema(
   {
     name: { type: String, required: true },
     country: { type: String, required: true },
-    state: { type: String, enum: SUPPLIER_STATES, required: true, default: "candidate" },
+    // `immutable` makes Mongoose ignore any ordinary update to this field.
+    // Only changeSupplierState() in suppliers/service.ts is allowed to write it.
+    state: {
+      type: String,
+      enum: SUPPLIER_STATES,
+      required: true,
+      default: "candidate",
+      immutable: true,
+    },
+    // The state a blocked supplier was in before it was blocked.
+    blockedFrom: { type: String, enum: SUPPLIER_STATES },
     sites: { type: [siteSchema], default: [] },
   },
   { timestamps: true },

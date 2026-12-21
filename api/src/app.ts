@@ -1,6 +1,10 @@
 import express from "express";
+import { auditRouter } from "./audit/routes";
 import { authRouter } from "./auth/routes";
 import { errorHandler, HttpError } from "./errors";
+import { quoteRouter } from "./quotes/routes";
+import { rfqRouter } from "./rfqs/routes";
+import { supplierRouter } from "./suppliers/routes";
 
 // Builds the Express app without starting it, so tests can use it directly.
 export function createApp() {
@@ -11,6 +15,10 @@ export function createApp() {
     res.json({ ok: true });
   });
   app.use("/auth", authRouter);
+  app.use("/suppliers", supplierRouter);
+  app.use("/rfqs", rfqRouter);
+  app.use("/audit", auditRouter);
+  app.use(quoteRouter); // /rfqs/:rfqId/quotes and /quotes/:id
 
   app.use((_req, _res) => {
     throw new HttpError(404, "NOT_FOUND", "No such route");

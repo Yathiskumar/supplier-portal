@@ -42,3 +42,42 @@ curl -X POST http://localhost:4000/auth/login \
 ```
 
 The response has a `token`. Send it on later requests as `Authorization: Bearer <token>`.
+
+## Tests
+
+The API tests run against a throwaway in-memory MongoDB, so Docker does not have to be running. You need Node.js 22 or newer. The first run downloads a MongoDB binary.
+
+```
+cd api
+npm install
+npm test
+```
+
+They cover the supplier state machine, the bid list rule, the RFQ life cycle, the audit log and supplier isolation.
+
+## API so far
+
+| Route | Who | What |
+|---|---|---|
+| `POST /auth/login` | anyone | sign in, get a token |
+| `GET /suppliers` | buyer, manager | all suppliers |
+| `GET /suppliers/me` | supplier | the caller's own company |
+| `POST /suppliers/:id/state` | manager | move a supplier to another state: `{ "to": "approved" }` |
+| `POST /rfqs` | buyer | create a draft RFQ |
+| `POST /rfqs/:id/bid-list` | buyer | add a supplier: `{ "supplierId": "..." }` |
+| `DELETE /rfqs/:id/bid-list/:supplierId` | buyer | remove a supplier |
+| `POST /rfqs/:id/submit` | buyer | send the bid list for approval |
+| `POST /rfqs/:id/approve`, `/reject` | manager | decide on the bid list |
+| `POST /rfqs/:id/send` | buyer | send the RFQ to the suppliers |
+| `GET /rfqs`, `GET /rfqs/:id` | any signed-in user | staff see all; a supplier sees only RFQs sent to it |
+| `POST /rfqs/:id/quotes` | supplier | submit a quote or a revision (a new version each time) |
+| `GET /rfqs/:id/quotes` | any signed-in user | staff see all versions; a supplier sees only its own |
+| `GET /quotes/:id` | any signed-in user | one version, same rule |
+| `GET /audit` | manager | the audit log, newest first |
+
+## Assumptions
+
+- A supplier becomes Active when it wins business. Until the award step exists, the manager moves a supplier from Approved to Active directly.
+- The brief does not say how a Blocked supplier comes back. Here a manager can return it only to the state it was blocked from.
+- The buyer allocation matrix is out of scope for the build: any buyer can work on any RFQ.
+- A supplier sees an RFQ only after it is sent, and never sees the bid list, because the names of the other invited suppliers are also another supplier's data.
