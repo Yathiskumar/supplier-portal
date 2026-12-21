@@ -39,7 +39,7 @@ const status = async () => (await Rfq.findById(rfqId))!.status;
 describe("deadline jobs", () => {
   it("sending an RFQ schedules a reminder 24 hours before the deadline and a close at the deadline", async () => {
     const rfq = (await Rfq.findById(rfqId))!;
-    const jobs = await Job.find({ rfqId }).sort({ runAt: 1 });
+    const jobs = await Job.find({ targetId: rfqId }).sort({ runAt: 1 });
 
     expect(jobs.map((j) => j.type)).toEqual(["rfq.reminder", "rfq.close"]);
     expect(jobs[0].runAt.getTime()).toBe(rfq.deadline.getTime() - 24 * 60 * 60 * 1000);

@@ -3,6 +3,8 @@ import { auditRouter } from "./audit/routes";
 import { authRouter } from "./auth/routes";
 import { clockRouter } from "./clock/routes";
 import { errorHandler, HttpError } from "./errors";
+import { fileRouter } from "./files/routes";
+import { internalRouter } from "./internal/routes";
 import { notificationRouter } from "./notifications/routes";
 import { quoteRouter } from "./quotes/routes";
 import { rfqRouter } from "./rfqs/routes";
@@ -11,7 +13,7 @@ import { supplierRouter } from "./suppliers/routes";
 // Builds the Express app without starting it, so tests can use it directly.
 export function createApp() {
   const app = express();
-  app.use(express.json());
+  app.use(express.json({ limit: "2mb" }));
 
   app.get("/health", (_req, res) => {
     res.json({ ok: true });
@@ -22,6 +24,8 @@ export function createApp() {
   app.use("/audit", auditRouter);
   app.use("/clock", clockRouter);
   app.use("/notifications", notificationRouter);
+  app.use("/files", fileRouter);
+  app.use("/internal", internalRouter); // service-to-service, guarded by a shared secret
   app.use(quoteRouter); // /rfqs/:rfqId/quotes and /quotes/:id
 
   app.use((_req, _res) => {

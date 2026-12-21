@@ -94,8 +94,8 @@ export async function changeRfqStatus(
       const DAY_MS = 24 * 60 * 60 * 1000;
       await Job.create(
         [
-          { type: "rfq.reminder", rfqId, runAt: new Date(rfq.deadline.getTime() - DAY_MS) },
-          { type: "rfq.close", rfqId, runAt: rfq.deadline },
+          { type: "rfq.reminder", targetId: rfqId, runAt: new Date(rfq.deadline.getTime() - DAY_MS) },
+          { type: "rfq.close", targetId: rfqId, runAt: rfq.deadline },
         ],
         { session, ordered: true },
       );

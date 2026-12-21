@@ -100,3 +100,66 @@ def test_a_missing_column_is_flagged_on_every_row():
     assert body["columns"]["tooling"] is None
     assert fields["tooling"]["flag"] == "COLUMN_NOT_FOUND"
     assert fields["totalUnitPrice"]["flag"] == "TOTAL_UNVERIFIED"
+
+
+# ------------------------------------------------------------ async + callback
+
+import app.main as main  # noqa: E402
+
+JOB_ID = "0123456789abcdef01234567"
+
+
+def post_async(monkeypatch, data: bytes, token: str = "test-token", job_id: str = JOB_ID):
+    """Posts to /extract/async and returns (response, the reports posted back)."""
+    reports = []
+    monkeypatch.setattr(main, "SERVICE_TOKEN", "test-token")
+    monkeypatch.setattr(main, "post_callback", lambda job, report: reports.append((job, report)) or True)
+    res = client.post(
+        "/extract/async",
+        files={"file": ("quote.xlsx", data, XLSX)},
+        data={"job_id": job_id, "rfq_currency": "EUR"},
+        headers={"x-service-token": token},
+    )
+    return res, reports
+
+
+def test_async_answers_202_at_once_and_posts_the_result_back(monkeypatch):
+    res, reports = post_async(monkeypatch, (SAMPLES / "sample_3_missing_inconsistent.xlsx").read_bytes())
+
+    assert res.status_code == 202
+    assert res.json() == {"jobId": JOB_ID, "status": "accepted"}
+
+    assert len(reports) == 1
+    job, report = reports[0]
+    assert job == JOB_ID
+    assert report["status"] == "done"
+    assert report["result"]["flagCount"] == 6
+    assert report["result"]["rows"][0]["fields"]["tooling"]["flag"] == "MISSING"
+
+
+def test_async_reports_a_broken_file_as_failed_instead_of_crashing(monkeypatch):
+    res, reports = post_async(monkeypatch, b"not a workbook")
+
+    assert res.status_code == 202  # the file was accepted; the failure is the result
+    assert reports[0][1] == {
+        "status": "failed",
+        "error": {"code": "NOT_A_WORKBOOK", "message": "The file is not a readable .xlsx workbook"},
+    }
+
+
+def test_async_refuses_a_wrong_or_missing_service_token(monkeypatch):
+    res, reports = post_async(monkeypatch, b"x", token="wrong")
+    assert res.status_code == 401
+    assert reports == []
+
+
+def test_async_refuses_a_job_id_that_is_not_an_id(monkeypatch):
+    res, reports = post_async(monkeypatch, b"x", job_id="../../etc/passwd")
+    assert res.status_code == 422
+    assert reports == []
+
+
+def test_sync_extract_refuses_a_currency_that_is_not_a_code():
+    res = post((SAMPLES / "sample_1_clean.xlsx").read_bytes(), currency="STRINGEUR")
+    assert res.status_code == 422
+    assert res.json()["error"]["code"] == "INVALID_CURRENCY"

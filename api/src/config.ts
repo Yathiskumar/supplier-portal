@@ -7,6 +7,11 @@ const schema = z.object({
   MONGO_URL: z.string().min(1),
   JWT_SECRET: z.string().min(16),
   SEED_PASSWORD: z.string().min(8),
+  // The Python document service, and the secret the two services share.
+  DOC_SERVICE_URL: z.string().url(),
+  DOC_SERVICE_TOKEN: z.string().min(16),
+  // Where uploaded files are kept on disk.
+  FILES_DIR: z.string().min(1),
   // Turns on the routes that move the clock forward. Leave it off in a real deployment.
   SIMULATED_CLOCK: z
     .enum(["true", "false"])

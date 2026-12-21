@@ -1,0 +1,175 @@
+{
+    "sheet": "Cost Breakdown",
+    "headerRow": 7,
+    "currency": {
+        "value": "EUR",
+        "confidence": 1.0,
+        "flag": null,
+        "reason": null
+    },
+    "columns": {
+        "material": {
+            "header": "Material",
+            "column": "B",
+            "confidence": 1.0
+        },
+        "process": {
+            "header": "Process",
+            "column": "C",
+            "confidence": 1.0
+        },
+        "overhead": {
+            "header": "Overhead",
+            "column": "D",
+            "confidence": 1.0
+        },
+        "tooling": {
+            "header": "Tooling",
+            "column": "E",
+            "confidence": 1.0
+        },
+        "logistics": {
+            "header": "Logistics",
+            "column": "F",
+            "confidence": 1.0
+        },
+        "margin": {
+            "header": "Margin",
+            "column": "G",
+            "confidence": 1.0
+        },
+        "totalUnitPrice": {
+            "header": "Total Unit Price",
+            "column": "H",
+            "confidence": 1.0
+        }
+    },
+    "unmappedHeaders": [],
+    "rows": [
+        {
+            "partNumber": "P-1001",
+            "row": 8,
+            "fields": {
+                "material": {
+                    "value": 12.4,
+                    "confidence": 1.0,
+                    "flag": null,
+                    "reason": null,
+                    "raw": "12.4",
+                    "cell": "B8"
+                },
+                "process": {
+                    "value": 6.1,
+                    "confidence": 1.0,
+                    "flag": null,
+                    "reason": null,
+                    "raw": "6.1",
+                    "cell": "C8"
+                },
+                "overhead": {
+                    "value": 2.3,
+                    "confidence": 1.0,
+                    "flag": null,
+                    "reason": null,
+                    "raw": "2.3",
+                    "cell": "D8"
+                },
+                "tooling": {
+                    "value": 1.2,
+                    "confidence": 1.0,
+                    "flag": null,
+                    "reason": null,
+                    "raw": "1.2",
+                    "cell": "E8"
+                },
+                "logistics": {
+                    "value": 0.9,
+                    "confidence": 1.0,
+                    "flag": null,
+                    "reason": null,
+                    "raw": "0.9",
+                    "cell": "F8"
+                },
+                "margin": {
+                    "value": 1.85,
+                    "confidence": 1.0,
+                    "flag": null,
+                    "reason": null,
+                    "raw": "1.85",
+                    "cell": "G8"
+                },
+                "totalUnitPrice": {
+                    "value": 24.75,
+                    "confidence": 1.0,
+                    "flag": null,
+                    "reason": null,
+                    "raw": "24.75",
+                    "cell": "H8"
+                }
+            }
+        },
+        {
+            "partNumber": "P-1002",
+            "row": 9,
+            "fields": {
+                "material": {
+                    "value": 8.0,
+                    "confidence": 1.0,
+                    "flag": null,
+                    "reason": null,
+                    "raw": "8",
+                    "cell": "B9"
+                },
+                "process": {
+                    "value": 3.5,
+                    "confidence": 1.0,
+                    "flag": null,
+                    "reason": null,
+                    "raw": "3.5",
+                    "cell": "C9"
+                },
+                "overhead": {
+                    "value": 1.25,
+                    "confidence": 1.0,
+                    "flag": null,
+                    "reason": null,
+                    "raw": "1.25",
+                    "cell": "D9"
+                },
+                "tooling": {
+                    "value": 0.75,
+                    "confidence": 1.0,
+                    "flag": null,
+                    "reason": null,
+                    "raw": "0.75",
+                    "cell": "E9"
+                },
+                "logistics": {
+                    "value": 0.6,
+                    "confidence": 1.0,
+                    "flag": null,
+                    "reason": null,
+                    "raw": "0.6",
+                    "cell": "F9"
+                },
+                "margin": {
+                    "value": 1.1,
+                    "confidence": 1.0,
+                    "flag": null,
+                    "reason": null,
+                    "raw": "1.1",
+                    "cell": "G9"
+                },
+                "totalUnitPrice": {
+                    "value": 15.2,
+                    "confidence": 1.0,
+                    "flag": null,
+                    "reason": null,
+                    "raw": "15.2",
+                    "cell": "H9"
+                }
+            }
+        }
+    ],
+    "flagCount": 0
+}

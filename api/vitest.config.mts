@@ -11,6 +11,9 @@ export default defineConfig({
       SEED_PASSWORD: "test-password",
       MONGO_URL: "unused-in-tests",
       SIMULATED_CLOCK: "true",
+      DOC_SERVICE_URL: "http://127.0.0.1:1", // each test that needs it starts a fake service
+      DOC_SERVICE_TOKEN: "test-service-token",
+      FILES_DIR: "/tmp/supplier-portal-test-files",
     },
     testTimeout: 20_000,
     hookTimeout: 180_000,

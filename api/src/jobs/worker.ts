@@ -1,9 +1,7 @@
 import { loadClock, now } from "../clock";
 import { Job } from "../models/job";
-import { HANDLERS } from "./handlers";
+import { JOBS } from "./handlers";
 
-const MAX_ATTEMPTS = 5;
-const RETRY_DELAY_MS = 30_000;
 const STALE_LOCK_MS = 5 * 60_000;
 const POLL_EVERY_MS = 5_000;
 
@@ -31,25 +29,47 @@ export async function runDueJobs(): Promise<number> {
     );
     if (!job) return finished;
 
+    const kind = JOBS[job.type];
     try {
-      await HANDLERS[job.type](job.rfqId);
-      await Job.updateOne({ _id: job._id }, { $set: { status: "done", finishedAt: now() } });
-      finished++;
+      const outcome = await kind.run(job.targetId);
+      if (outcome?.recheckInMs) {
+        // Not finished, not failed: look again later. This does not count as an attempt.
+        await Job.updateOne(
+          { _id: job._id, status: "running" },
+          {
+            $set: { status: "pending", retryAfter: new Date(Date.now() + outcome.recheckInMs) },
+            $inc: { attempts: -1 },
+          },
+        );
+      } else {
+        await Job.updateOne(
+          { _id: job._id, status: "running" },
+          { $set: { status: "done", finishedAt: now() } },
+        );
+        finished++;
+      }
     } catch (err) {
-      console.error(`Job ${job.type} for RFQ ${job.rfqId} failed (attempt ${job.attempts}):`, err);
-      const givenUp = job.attempts >= MAX_ATTEMPTS;
+      console.error(`Job ${job.type} for ${job.targetId} failed (attempt ${job.attempts}):`, String(err));
+      const givenUp = job.attempts >= kind.maxAttempts;
       await Job.updateOne(
         { _id: job._id },
         {
           $set: {
             status: givenUp ? "failed" : "pending",
             lastError: String(err),
-            retryAfter: new Date(Date.now() + RETRY_DELAY_MS * job.attempts),
+            retryAfter: new Date(Date.now() + kind.retryDelayMs(job.attempts)),
           },
         },
       );
+      if (givenUp) await kind.onGiveUp?.(job.targetId).catch((e) => console.error("onGiveUp failed:", e));
     }
   }
+}
+
+// Runs the due jobs now, without waiting for the next poll. Used right after
+// an upload so the supplier does not wait up to 5 seconds for nothing.
+export function kickWorker(): void {
+  runDueJobs().catch((err) => console.error("Worker run failed:", err));
 }
 
 // Starts the polling loop. One run at a time: a slow run is never overlapped by the next.

@@ -24,6 +24,17 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
     });
     return;
   }
+  // Multer (file uploads) reports an oversized file this way.
+  if (err?.name === "MulterError") {
+    const tooLarge = err.code === "LIMIT_FILE_SIZE";
+    res.status(tooLarge ? 413 : 400).json({
+      error: {
+        code: tooLarge ? "FILE_TOO_LARGE" : "INVALID_UPLOAD",
+        message: tooLarge ? "The file is larger than 30 MB" : "The upload is not valid",
+      },
+    });
+    return;
+  }
   console.error(err);
   res.status(500).json({ error: { code: "INTERNAL", message: "Unexpected server error" } });
 };

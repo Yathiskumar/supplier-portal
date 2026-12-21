@@ -29,6 +29,11 @@ services:
       SEED_PASSWORD: portal-demo-1
       # Lets the manager move the clock forward to test deadlines.
       SIMULATED_CLOCK: "true"
+      DOC_SERVICE_URL: http://doc-service:8000
+      DOC_SERVICE_TOKEN: local-demo-service-token
+      FILES_DIR: /data/files
+    volumes:
+      - file-data:/data/files
     ports:
       - "4000:4000"
     depends_on:
@@ -38,6 +43,11 @@ services:
 
   doc-service:
     build: ./doc-service
+    environment:
+      # Must match DOC_SERVICE_TOKEN of the api service.
+      SERVICE_TOKEN: local-demo-service-token
+      # The only address this service ever posts results to.
+      API_CALLBACK_BASE: http://api:4000
     ports:
       - "8000:8000"
     healthcheck:
@@ -48,3 +58,4 @@ services:
 
 volumes:
   mongo-data:
+  file-data:

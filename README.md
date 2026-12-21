@@ -105,6 +105,33 @@ Flags the service can return:
 
 A file that cannot be read at all is rejected with a clear error: `NOT_A_WORKBOOK`, `EMPTY_FILE`, `HEADER_NOT_FOUND`, `NO_DATA_ROWS`, `PDF_NOT_SUPPORTED` or `FILE_TOO_LARGE`.
 
+## From upload to buyer confirmation
+
+1. The supplier uploads a workbook to `POST /rfqs/:id/quotes/upload`. The API saves the file, creates a new quote version with status `queued`, and adds a job, all in one transaction. It answers at once.
+2. The worker hands the file to the document service (`POST /extract/async`), which answers 202. The status becomes `processing`.
+3. The document service reads the workbook in the background and posts the result to `POST /internal/extractions/:quoteId` on the API. The status becomes `done`, or `failed` with a reason.
+4. The buyer corrects flagged figures with `PATCH /quotes/:id/fields/:field` and then confirms with `POST /quotes/:id/confirm`. A correction is stored next to the supplier's original value, which is never overwritten. Confirming is refused while a flagged figure has not been checked.
+
+Try it (sign in as `borealis@supplier.test`, on an RFQ that has been sent to it):
+
+```
+curl -X POST http://localhost:4000/rfqs/$RFQ_ID/quotes/upload \
+  -H "Authorization: Bearer $TOKEN" \
+  -F "file=@doc-service/samples/sample_3_missing_inconsistent.xlsx"
+```
+
+What happens when things go wrong:
+
+| Situation | Behaviour |
+|---|---|
+| The document service is down | The upload is still accepted and stays `queued`. The job retries for over an hour (15 s, 30 s, ... up to 2 minutes apart), then marks the upload `failed` and asks for a new upload |
+| The service accepted the file but never reported back | After 60 seconds the job sends the file again |
+| The same result arrives twice | The second one is ignored |
+| A broken workbook | Status `failed` with the reason, for example `NOT_A_WORKBOOK` |
+| The deadline passes while a file waits in the queue | The quote counts: the deadline is checked when the file is uploaded, not when it is read |
+
+The two services share a secret (`DOC_SERVICE_TOKEN` / `SERVICE_TOKEN` in `docker-compose.yml`). The callback route accepts only that secret, not a user token, and the document service posts results only to the address in its own configuration.
+
 ## Tests
 
 The API tests run against a throwaway in-memory MongoDB, so Docker does not have to be running. You need Node.js 22 or newer. The first run downloads a MongoDB binary.
@@ -123,7 +150,7 @@ docker compose run --rm --no-deps doc-service pytest
 
 They run the three samples and assert the expected flags, and they upload broken files.
 
-The API tests cover the supplier state machine, the bid list rule, the RFQ life cycle, the audit log, supplier isolation, and the deadline jobs with the simulated clock.
+The API tests cover the supplier state machine, the bid list rule, the RFQ life cycle, the audit log, supplier isolation, the deadline jobs with the simulated clock, and the upload path: the call-back, retries when the document service is down, buyer corrections and file isolation.
 
 ## API so far
 
@@ -142,7 +169,12 @@ The API tests cover the supplier state machine, the bid list rule, the RFQ life 
 | `GET /rfqs`, `GET /rfqs/:id` | any signed-in user | staff see all; a supplier sees only RFQs sent to it |
 | `POST /rfqs/:id/quotes` | supplier | submit a quote or a revision (a new version each time) |
 | `GET /rfqs/:id/quotes` | any signed-in user | staff see all versions; a supplier sees only its own |
+| `POST /rfqs/:id/quotes/upload` | supplier | upload a cost breakdown workbook (a new version, read in the background) |
 | `GET /quotes/:id` | any signed-in user | one version, same rule |
+| `PATCH /quotes/:id/fields/:field` | buyer | correct one figure: `{ "value": 1.5 }` |
+| `POST /quotes/:id/confirm` | buyer | confirm a quote once every flagged figure is checked |
+| `GET /files/:id` | any signed-in user | download an uploaded file; a supplier only its own |
+| `POST /internal/extractions/:quoteId` | document service | deliver an extraction result (shared secret) |
 | `GET /audit` | manager | the audit log, newest first |
 | `GET /notifications` | supplier | the caller's own reminders |
 | `GET /clock` | any signed-in user | the portal's current time |
@@ -155,6 +187,9 @@ The API tests cover the supplier state machine, the bid list rule, the RFQ life 
 - The buyer allocation matrix is out of scope for the build: any buyer can work on any RFQ.
 - Reminders are stored as notifications for the supplier to read in the portal. No email is sent.
 - The reminder goes only to invited suppliers that have not quoted yet.
+- A supplier sees the values and flags read from its own file, so it can upload a better version. It does not see the buyer's corrections.
+- A workbook has one row per part. The API takes the row whose part number matches the RFQ's part.
+- Correcting a flagged figure to the same value counts as accepting it.
 - The document service reads `.xlsx` workbooks. Scanned PDFs are rejected with a clear message; reading them is described in the design document.
 - A total is accepted if it is within 2 cents, or 0.1 percent, of the sum of its parts, to allow for rounding.
 - A supplier sees an RFQ only after it is sent, and never sees the bid list, because the names of the other invited suppliers are also another supplier's data.

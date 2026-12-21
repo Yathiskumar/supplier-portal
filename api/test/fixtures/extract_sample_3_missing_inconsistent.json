@@ -1,0 +1,175 @@
+{
+    "sheet": "Cost Breakdown",
+    "headerRow": 7,
+    "currency": {
+        "value": "USD",
+        "confidence": 1.0,
+        "flag": "CURRENCY_MISMATCH",
+        "reason": "The workbook is in USD but the RFQ is in EUR"
+    },
+    "columns": {
+        "material": {
+            "header": "Material",
+            "column": "B",
+            "confidence": 1.0
+        },
+        "process": {
+            "header": "Process",
+            "column": "C",
+            "confidence": 1.0
+        },
+        "overhead": {
+            "header": "Overhead",
+            "column": "D",
+            "confidence": 1.0
+        },
+        "tooling": {
+            "header": "Tooling",
+            "column": "E",
+            "confidence": 1.0
+        },
+        "logistics": {
+            "header": "Logistics",
+            "column": "F",
+            "confidence": 1.0
+        },
+        "margin": {
+            "header": "Margin",
+            "column": "G",
+            "confidence": 1.0
+        },
+        "totalUnitPrice": {
+            "header": "Total Unit Price",
+            "column": "H",
+            "confidence": 1.0
+        }
+    },
+    "unmappedHeaders": [],
+    "rows": [
+        {
+            "partNumber": "P-1001",
+            "row": 8,
+            "fields": {
+                "material": {
+                    "value": 13.1,
+                    "confidence": 1.0,
+                    "flag": null,
+                    "reason": null,
+                    "raw": "13.1",
+                    "cell": "B8"
+                },
+                "process": {
+                    "value": 5.9,
+                    "confidence": 1.0,
+                    "flag": null,
+                    "reason": null,
+                    "raw": "5.9",
+                    "cell": "C8"
+                },
+                "overhead": {
+                    "value": 2.2,
+                    "confidence": 1.0,
+                    "flag": null,
+                    "reason": null,
+                    "raw": "2.2",
+                    "cell": "D8"
+                },
+                "tooling": {
+                    "value": null,
+                    "confidence": 0.0,
+                    "flag": "MISSING",
+                    "reason": "The cell is empty",
+                    "raw": null,
+                    "cell": "E8"
+                },
+                "logistics": {
+                    "value": 1.5,
+                    "confidence": 0.7,
+                    "flag": "PARSED_FROM_TEXT",
+                    "reason": "The cell holds text ('1.50 USD'), not a number. Read as 1.5",
+                    "raw": "1.50 USD",
+                    "cell": "F8"
+                },
+                "margin": {
+                    "value": null,
+                    "confidence": 0.0,
+                    "flag": "NOT_A_NUMBER",
+                    "reason": "Expected a number, found 'TBD'",
+                    "raw": "TBD",
+                    "cell": "G8"
+                },
+                "totalUnitPrice": {
+                    "value": 24.0,
+                    "confidence": 0.5,
+                    "flag": "TOTAL_UNVERIFIED",
+                    "reason": "The total cannot be checked because these are missing: tooling, margin",
+                    "raw": "24",
+                    "cell": "H8"
+                }
+            }
+        },
+        {
+            "partNumber": "P-1002",
+            "row": 9,
+            "fields": {
+                "material": {
+                    "value": 8.2,
+                    "confidence": 1.0,
+                    "flag": null,
+                    "reason": null,
+                    "raw": "8.2",
+                    "cell": "B9"
+                },
+                "process": {
+                    "value": 3.4,
+                    "confidence": 1.0,
+                    "flag": null,
+                    "reason": null,
+                    "raw": "3.4",
+                    "cell": "C9"
+                },
+                "overhead": {
+                    "value": 1.2,
+                    "confidence": 1.0,
+                    "flag": null,
+                    "reason": null,
+                    "raw": "1.2",
+                    "cell": "D9"
+                },
+                "tooling": {
+                    "value": 0.8,
+                    "confidence": 1.0,
+                    "flag": null,
+                    "reason": null,
+                    "raw": "0.8",
+                    "cell": "E9"
+                },
+                "logistics": {
+                    "value": 0.6,
+                    "confidence": 1.0,
+                    "flag": null,
+                    "reason": null,
+                    "raw": "0.6",
+                    "cell": "F9"
+                },
+                "margin": {
+                    "value": 1.0,
+                    "confidence": 1.0,
+                    "flag": null,
+                    "reason": null,
+                    "raw": "1",
+                    "cell": "G9"
+                },
+                "totalUnitPrice": {
+                    "value": 17.5,
+                    "confidence": 0.3,
+                    "flag": "TOTAL_MISMATCH",
+                    "reason": "The total 17.50 does not match the sum of its parts 15.20",
+                    "raw": "17.5",
+                    "cell": "H9"
+                }
+            }
+        }
+    ],
+    "flagCount": 6
+}
