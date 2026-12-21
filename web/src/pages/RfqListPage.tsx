@@ -1,0 +1,103 @@
+import { useClock, useParts, useRfqs } from "../api/queries";
+import { useAuth } from "../auth/AuthContext";
+import { Badge } from "../components/Badge";
+import { PageHeader } from "../components/PageHeader";
+import { StateMessage } from "../components/StateMessage";
+import { formatDateTime, timeUntil } from "../lib/format";
+import { INVITATION_STATUS, RFQ_STATUS } from "../lib/labels";
+
+// One page for both sides. Staff see every RFQ with its internal status.
+// A supplier sees only the RFQs sent to it: the API decides that, not this page.
+export function RfqListPage() {
+  const { user } = useAuth();
+  const rfqs = useRfqs();
+  const parts = useParts();
+  const clock = useClock();
+  const isSupplier = user?.role === "supplier";
+
+  const header = isSupplier ? (
+    <PageHeader title="Invitations" subtitle="Requests for quotation sent to your company" />
+  ) : (
+    <PageHeader title="RFQs" subtitle="Requests for quotation" />
+  );
+
+  const error = rfqs.error ?? parts.error ?? clock.error;
+  if (error) {
+    return (
+      <>
+        {header}
+        <div className="alert alert-danger" role="alert">
+          The list could not be loaded. {error.message}
+        </div>
+      </>
+    );
+  }
+  if (!rfqs.data || !parts.data || !clock.data) {
+    return (
+      <>
+        {header}
+        <div className="panel">
+          <StateMessage>Loading</StateMessage>
+        </div>
+      </>
+    );
+  }
+
+  const partById = new Map(parts.data.map((p) => [p._id, p]));
+  const now = new Date(clock.data.now);
+
+  return (
+    <>
+      {header}
+      <div className="panel table-scroll">
+        {rfqs.data.length === 0 ? (
+          <StateMessage title={isSupplier ? "No invitations yet" : "No RFQs yet"}>
+            {isSupplier
+              ? "An RFQ appears here when a buyer sends one to your company."
+              : "RFQs appear here once they are created."}
+          </StateMessage>
+        ) : (
+          <table className="table">
+            <thead>
+              <tr>
+                <th>RFQ</th>
+                <th>Part</th>
+                <th>Status</th>
+                {!isSupplier && <th className="num">Suppliers</th>}
+                <th>Currency</th>
+                <th>Deadline</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rfqs.data.map((rfq) => {
+                const part = partById.get(rfq.partId);
+                const status =
+                  isSupplier && (rfq.status === "sent" || rfq.status === "closed")
+                    ? INVITATION_STATUS[rfq.status]
+                    : RFQ_STATUS[rfq.status];
+                return (
+                  <tr key={rfq._id}>
+                    <td className="cell-main">{rfq.title}</td>
+                    <td>
+                      <div>{part?.partNumber ?? "Unknown part"}</div>
+                      {part && <div className="cell-sub">{part.name}</div>}
+                    </td>
+                    <td>
+                      <Badge label={status.label} tone={status.tone} />
+                    </td>
+                    {!isSupplier && <td className="num">{rfq.bidList?.length ?? 0}</td>}
+                    <td>{rfq.currency}</td>
+                    <td>
+                      <div>{formatDateTime(rfq.deadline)}</div>
+                      {rfq.status !== "closed" && <div className="cell-sub">{timeUntil(rfq.deadline, now)}</div>}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
+      </div>
+    </>
+  );
+}

@@ -51,8 +51,8 @@ export async function seedIfEmpty(): Promise<void> {
   ]);
 
   await User.create([
-    { email: "buyer@portal.test", name: "Bala (Buyer)", role: "buyer", passwordHash },
-    { email: "manager@portal.test", name: "Meera (Manager)", role: "manager", passwordHash },
+    { email: "buyer@portal.test", name: "Bala Subramanian", role: "buyer", passwordHash },
+    { email: "manager@portal.test", name: "Meera Nair", role: "manager", passwordHash },
     ...suppliers.map((s) => ({
       email: `${s.name.split(" ")[0].toLowerCase()}@supplier.test`,
       name: `${s.name} user`,

@@ -132,6 +132,15 @@ describe("supplier isolation: RFQs", () => {
   });
 });
 
+describe("supplier isolation: parts", () => {
+  it("a supplier sees only the parts of the RFQs it was invited to", async () => {
+    expect((await get(buyer, "/parts").expect(200)).body.parts).toHaveLength(1);
+    expect((await get(a, "/parts").expect(200)).body.parts).toHaveLength(1);
+    expect((await get(outsider, "/parts").expect(200)).body.parts).toEqual([]);
+    await request(app).get("/parts").expect(401);
+  });
+});
+
 describe("supplier isolation: staff-only routes", () => {
   it("a supplier cannot list suppliers, read another supplier, or read the audit log", async () => {
     await get(a, "/suppliers").expect(403);

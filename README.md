@@ -12,7 +12,7 @@ You need Docker with Docker Compose. Nothing else has to be installed.
 docker compose up --build
 ```
 
-The API is then at http://localhost:4000 and the document service at http://localhost:8000. The first start loads the seed data.
+Open the portal at http://localhost:3000 and sign in with one of the seeded users below. The API is at http://localhost:4000 and the document service at http://localhost:8000. The first start loads the seed data.
 
 To start again from an empty database:
 

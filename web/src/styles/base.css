@@ -1,0 +1,385 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: var(--text-md);
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+a {
+  color: var(--primary);
+  text-decoration: none;
+}
+a:hover {
+  text-decoration: underline;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+/* ------------------------------------------------------------ app shell */
+.shell {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.topbar {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.topbar-inner {
+  max-width: var(--content-width);
+  margin: 0 auto;
+  padding: 0 var(--s5);
+  height: 56px;
+  display: flex;
+  align-items: center;
+  gap: var(--s6);
+}
+.brand {
+  white-space: nowrap;
+  font-size: var(--text-lg);
+  font-weight: 600;
+  color: var(--text);
+}
+.brand:hover {
+  text-decoration: none;
+}
+.nav {
+  display: flex;
+  gap: var(--s1);
+  height: 100%;
+}
+.nav a {
+  display: flex;
+  align-items: center;
+  padding: 0 var(--s3);
+  color: var(--text-muted);
+  font-weight: 500;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+.nav a:hover {
+  color: var(--text);
+  text-decoration: none;
+}
+.nav a.active {
+  color: var(--primary);
+  border-bottom-color: var(--primary);
+}
+.topbar-user {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+}
+.user-name {
+  font-weight: 500;
+  line-height: 1.2;
+}
+.user-role {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  line-height: 1.2;
+}
+
+.content {
+  width: 100%;
+  max-width: var(--content-width);
+  margin: 0 auto;
+  padding: var(--s5);
+  flex: 1;
+}
+
+/* ------------------------------------------------------------ page header */
+.page-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--s4);
+  margin-bottom: var(--s4);
+}
+.page-title {
+  font-size: var(--text-xl);
+  font-weight: 600;
+  line-height: 1.3;
+}
+.page-subtitle {
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+/* ------------------------------------------------------------ panel */
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.panel-body {
+  padding: var(--s4);
+}
+
+/* ------------------------------------------------------------ buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--control-height);
+  padding: 0 var(--s4);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.btn:hover {
+  background: var(--surface-muted);
+}
+.btn-primary {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+.btn-primary:hover {
+  background: var(--primary-hover);
+  border-color: var(--primary-hover);
+}
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.btn-block {
+  width: 100%;
+}
+
+/* ------------------------------------------------------------ forms */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+  margin-bottom: var(--s4);
+}
+.field label {
+  font-weight: 500;
+}
+.input {
+  height: var(--control-height);
+  padding: 0 var(--s3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  width: 100%;
+}
+.input:focus {
+  outline: 2px solid var(--focus);
+  outline-offset: -1px;
+  border-color: var(--focus);
+}
+
+/* ------------------------------------------------------------ messages */
+.alert {
+  padding: var(--s3) var(--s4);
+  border-radius: var(--radius);
+  border: 1px solid;
+  margin-bottom: var(--s4);
+}
+.alert-danger {
+  color: var(--danger-fg);
+  background: var(--danger-bg);
+  border-color: #efc3bf;
+}
+.state-message {
+  padding: var(--s6) var(--s4);
+  text-align: center;
+  color: var(--text-muted);
+}
+.state-message strong {
+  display: block;
+  color: var(--text);
+  font-weight: 600;
+  margin-bottom: var(--s1);
+}
+
+/* ------------------------------------------------------------ table */
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.table th,
+.table td {
+  padding: var(--s3) var(--s4);
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+.table th {
+  background: var(--surface-muted);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.table tbody tr:hover {
+  background: var(--surface-muted);
+}
+.table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.cell-main {
+  font-weight: 500;
+}
+.cell-sub {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+/* ------------------------------------------------------------ status badge */
+.badge {
+  display: inline-block;
+  padding: 2px var(--s2);
+  border-radius: var(--radius);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.badge-neutral {
+  color: var(--neutral-fg);
+  background: var(--neutral-bg);
+}
+.badge-info {
+  color: var(--info-fg);
+  background: var(--info-bg);
+}
+.badge-success {
+  color: var(--success-fg);
+  background: var(--success-bg);
+}
+.badge-warning {
+  color: var(--warning-fg);
+  background: var(--warning-bg);
+}
+.badge-danger {
+  color: var(--danger-fg);
+  background: var(--danger-bg);
+}
+
+/* ------------------------------------------------------------ sign-in page */
+.signin {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 96px var(--s4) var(--s6);
+}
+.signin-box {
+  width: 100%;
+  max-width: 380px;
+}
+.signin-brand {
+  font-size: var(--text-xl);
+  font-weight: 600;
+  margin-bottom: var(--s5);
+}
+.signin-title {
+  font-size: var(--text-lg);
+  font-weight: 600;
+  margin-bottom: var(--s4);
+}
+.demo-accounts {
+  margin-top: var(--s5);
+}
+.demo-accounts h2 {
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+.demo-accounts p {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  margin-bottom: var(--s2);
+}
+.demo-row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s3);
+  width: 100%;
+  padding: var(--s2) var(--s3);
+  background: none;
+  border: 0;
+  border-top: 1px solid var(--border);
+  text-align: left;
+  cursor: pointer;
+}
+.demo-row:first-of-type {
+  border-top: 0;
+}
+.demo-row:hover {
+  background: var(--surface-muted);
+}
+.demo-row span:last-child {
+  color: var(--text-muted);
+}
+
+@media (max-width: 720px) {
+  .topbar-inner {
+    gap: var(--s4);
+    padding: 0 var(--s4);
+  }
+  .content {
+    padding: var(--s4);
+  }
+  .user-role {
+    display: none;
+  }
+  /* A table keeps its columns on one line and scrolls sideways inside its panel. */
+  .table-scroll {
+    overflow-x: auto;
+  }
+  .table th,
+  .table td {
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 480px) {
+  .topbar-user > div {
+    display: none;
+  }
+}

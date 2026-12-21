@@ -6,6 +6,7 @@ import { errorHandler, HttpError } from "./errors";
 import { fileRouter } from "./files/routes";
 import { internalRouter } from "./internal/routes";
 import { notificationRouter } from "./notifications/routes";
+import { partRouter } from "./parts/routes";
 import { quoteRouter } from "./quotes/routes";
 import { rfqRouter } from "./rfqs/routes";
 import { supplierRouter } from "./suppliers/routes";
@@ -21,6 +22,7 @@ export function createApp() {
   app.use("/auth", authRouter);
   app.use("/suppliers", supplierRouter);
   app.use("/rfqs", rfqRouter);
+  app.use("/parts", partRouter);
   app.use("/audit", auditRouter);
   app.use("/clock", clockRouter);
   app.use("/notifications", notificationRouter);

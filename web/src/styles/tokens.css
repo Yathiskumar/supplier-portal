@@ -1,0 +1,47 @@
+/* Design tokens: every colour, size and space in the app comes from here.
+   Screens never use a raw colour or pixel value of their own. */
+:root {
+  /* Colour */
+  --page: #f4f6f8;
+  --surface: #ffffff;
+  --surface-muted: #f8f9fb;
+  --border: #d6dce3;
+  --border-strong: #b8c1cc;
+  --text: #1a2633;
+  --text-muted: #5a6877;
+  --primary: #1d4f91;
+  --primary-hover: #173f75;
+  --primary-soft: #e8eff8;
+  --focus: #2f73d0;
+
+  /* Status colours: text / background pairs */
+  --neutral-fg: #45525f;
+  --neutral-bg: #e9edf1;
+  --info-fg: #1d4f91;
+  --info-bg: #e3ecf8;
+  --success-fg: #1c6b3c;
+  --success-bg: #e2f2e8;
+  --warning-fg: #8a5300;
+  --warning-bg: #fdf0d5;
+  --danger-fg: #a3261f;
+  --danger-bg: #fbe6e4;
+
+  /* Type */
+  --font: "IBM Plex Sans", -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --text-sm: 13px;
+  --text-md: 14px;
+  --text-lg: 16px;
+  --text-xl: 20px;
+
+  /* Space: a 4px scale */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+
+  --radius: 4px;
+  --control-height: 36px;
+  --content-width: 1200px;
+}

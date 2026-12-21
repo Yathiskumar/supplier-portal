@@ -56,6 +56,14 @@ services:
       timeout: 5s
       retries: 10
 
+  web:
+    # The React app, served by nginx. nginx also passes /api/* to the api service.
+    build: ./web
+    ports:
+      - "3000:80"
+    depends_on:
+      - api
+
 volumes:
   mongo-data:
   file-data:
