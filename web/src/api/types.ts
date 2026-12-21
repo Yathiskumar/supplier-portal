@@ -20,6 +20,7 @@ export interface Rfq {
   status: RfqStatus;
   sentAt?: string;
   closedAt?: string;
+  createdAt?: string;
   // Staff only. The API leaves these out for a supplier.
   bidList?: { supplierId: string; addedAt: string }[];
   approval?: { decision: "approved" | "rejected"; decidedAt: string; comment?: string };

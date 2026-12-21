@@ -19,3 +19,9 @@ export function timeUntil(deadline: string, now: Date): string {
   if (left >= 2 * HOUR) return `in ${Math.floor(left / HOUR)} hours`;
   return "in less than 2 hours";
 }
+
+// The value format of an <input type="datetime-local">: "2027-01-11T17:00", in local time.
+export function toLocalInputValue(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}

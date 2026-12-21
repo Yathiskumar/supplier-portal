@@ -1,3 +1,4 @@
+import { Link } from "react-router";
 import { useClock, useParts, useRfqs } from "../api/queries";
 import { useAuth } from "../auth/AuthContext";
 import { Badge } from "../components/Badge";
@@ -18,7 +19,17 @@ export function RfqListPage() {
   const header = isSupplier ? (
     <PageHeader title="Invitations" subtitle="Requests for quotation sent to your company" />
   ) : (
-    <PageHeader title="RFQs" subtitle="Requests for quotation" />
+    <PageHeader
+      title="RFQs"
+      subtitle="Requests for quotation"
+      actions={
+        user?.role === "buyer" && (
+          <Link to="/rfqs/new" className="btn btn-primary">
+            New RFQ
+          </Link>
+        )
+      }
+    />
   );
 
   const error = rfqs.error ?? parts.error ?? clock.error;
@@ -54,7 +65,9 @@ export function RfqListPage() {
           <StateMessage title={isSupplier ? "No invitations yet" : "No RFQs yet"}>
             {isSupplier
               ? "An RFQ appears here when a buyer sends one to your company."
-              : "RFQs appear here once they are created."}
+              : user?.role === "buyer"
+                ? "Select New RFQ to create the first one."
+                : "RFQs appear here once a buyer creates them."}
           </StateMessage>
         ) : (
           <table className="table">
@@ -77,7 +90,9 @@ export function RfqListPage() {
                     : RFQ_STATUS[rfq.status];
                 return (
                   <tr key={rfq._id}>
-                    <td className="cell-main">{rfq.title}</td>
+                    <td className="cell-main">
+                      <Link to={`/rfqs/${rfq._id}`}>{rfq.title}</Link>
+                    </td>
                     <td>
                       <div>{part?.partNumber ?? "Unknown part"}</div>
                       {part && <div className="cell-sub">{part.name}</div>}
