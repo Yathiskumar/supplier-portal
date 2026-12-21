@@ -1,4 +1,4 @@
-import type { RfqStatus, Role } from "../api/types";
+import type { RfqStatus, Role, SupplierState } from "../api/types";
 
 // The words shown for each status and role. Defined once, so the same status
 // never has two different names or colours on two screens.
@@ -24,3 +24,13 @@ export const ROLE_LABEL: Record<Role, string> = {
   manager: "Manager",
   supplier: "Supplier",
 };
+
+export const SUPPLIER_STATE: Record<SupplierState, { label: string; tone: Tone }> = {
+  candidate: { label: "Candidate", tone: "neutral" },
+  approved: { label: "Approved", tone: "info" },
+  active: { label: "Active", tone: "success" },
+  blocked: { label: "Blocked", tone: "danger" },
+};
+
+// The bid list rule, as the API enforces it: only these states can be invited.
+export const canBeInvited = (state: SupplierState) => state === "approved" || state === "active";

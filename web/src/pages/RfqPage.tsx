@@ -3,6 +3,7 @@ import { ApiError } from "../api/client";
 import { useClock, useParts, useRfq } from "../api/queries";
 import { useAuth } from "../auth/AuthContext";
 import { Badge } from "../components/Badge";
+import { BidListPanel } from "../components/BidListPanel";
 import { PageHeader } from "../components/PageHeader";
 import { StateMessage } from "../components/StateMessage";
 import { formatDateTime, timeUntil } from "../lib/format";
@@ -105,6 +106,7 @@ export function RfqPage() {
           )}
         </dl>
       </div>
+      {!isSupplier && <BidListPanel rfq={data} canEdit={user?.role === "buyer" && data.status === "draft"} />}
     </>
   );
 }

@@ -37,3 +37,13 @@ export interface Clock {
   offsetMs: number;
   simulated: boolean;
 }
+
+export type SupplierState = "candidate" | "approved" | "active" | "blocked";
+
+export interface Supplier {
+  _id: string;
+  name: string;
+  country: string;
+  state: SupplierState;
+  sites: { _id: string; name: string; country: string; supplierCode?: string }[];
+}
