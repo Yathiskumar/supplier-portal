@@ -1,0 +1,38 @@
+# Starts the whole system with: docker compose up --build
+services:
+  mongo:
+    image: mongo:7
+    # A one-node replica set. MongoDB needs replica-set mode for transactions.
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      # First run: start the replica set. After that: healthy once this node
+      # is the primary and accepts writes.
+      test:
+        - CMD-SHELL
+        - >
+          mongosh --quiet --eval "
+          try { rs.status() } catch (e) { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'mongo:27017' }] }) }
+          print(db.hello().isWritablePrimary)" | grep -q true
+      interval: 5s
+      timeout: 10s
+      retries: 20
+
+  api:
+    build: ./api
+    environment:
+      PORT: "4000"
+      MONGO_URL: mongodb://mongo:27017/supplier_portal?replicaSet=rs0
+      # Local demo values only. A real deployment supplies its own secrets.
+      JWT_SECRET: local-demo-secret-not-for-production
+      SEED_PASSWORD: portal-demo-1
+    ports:
+      - "4000:4000"
+    depends_on:
+      mongo:
+        # Wait until the replica set is ready, so seeding never runs too early.
+        condition: service_healthy
+
+volumes:
+  mongo-data:
