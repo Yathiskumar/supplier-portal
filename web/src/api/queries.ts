@@ -58,3 +58,19 @@ export function useEditBidList(rfqId: string) {
     },
   });
 }
+
+export type RfqAction = "submit" | "approve" | "reject" | "send";
+
+// Moves an RFQ to its next stage. Which user may do which action, and from
+// which status, is decided by the API.
+export function useRfqAction(rfqId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ action, comment }: { action: RfqAction; comment?: string }) =>
+      (await api<{ rfq: Rfq }>(`/rfqs/${rfqId}/${action}`, { method: "POST", body: comment ? { comment } : {} })).rfq,
+    onSuccess: (rfq) => {
+      queryClient.setQueryData(["rfqs", rfqId], rfq);
+      queryClient.invalidateQueries({ queryKey: ["rfqs"], exact: true });
+    },
+  });
+}

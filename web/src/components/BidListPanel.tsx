@@ -16,6 +16,18 @@ export function BidListPanel({ rfq, canEdit }: { rfq: Rfq; canEdit: boolean }) {
 
   const rows = (suppliers.data ?? []).filter((s) => canEdit || invited.has(s._id));
 
+  // "Select all": every supplier that can be invited, in one click.
+  const eligible = (suppliers.data ?? []).filter((s) => canBeInvited(s.state));
+  const allSelected = eligible.length > 0 && eligible.every((s) => invited.has(s._id));
+  async function selectAll(invite: boolean) {
+    for (const supplier of eligible) {
+      if (invited.has(supplier._id) !== invite) {
+        // One at a time: each change is its own audited step on the server.
+        await editBidList.mutateAsync({ supplierId: supplier._id, invite }).catch(() => {});
+      }
+    }
+  }
+
   return (
     <div className="panel table-scroll">
       <div className="panel-header">
@@ -47,7 +59,15 @@ export function BidListPanel({ rfq, canEdit }: { rfq: Rfq; canEdit: boolean }) {
             <tr>
               {canEdit && (
                 <th className="check">
-                  <span className="visually-hidden">Invite</span>
+                  <input
+                    type="checkbox"
+                    className="checkbox"
+                    aria-label="Select all suppliers that can be invited"
+                    title="Select all suppliers that can be invited"
+                    checked={allSelected}
+                    disabled={eligible.length === 0 || editBidList.isPending}
+                    onChange={(e) => selectAll(e.target.checked)}
+                  />
                 </th>
               )}
               <th>Supplier</th>
@@ -59,10 +79,10 @@ export function BidListPanel({ rfq, canEdit }: { rfq: Rfq; canEdit: boolean }) {
           <tbody>
             {rows.map((supplier) => {
               const state = SUPPLIER_STATE[supplier.state];
-              const eligible = canBeInvited(supplier.state);
+              const canInvite = canBeInvited(supplier.state);
               const checkboxId = `invite-${supplier._id}`;
               return (
-                <tr key={supplier._id} className={canEdit && !eligible ? "row-disabled" : undefined}>
+                <tr key={supplier._id} className={canEdit && !canInvite ? "row-disabled" : undefined}>
                   {canEdit && (
                     <td className="check">
                       <input
@@ -70,17 +90,17 @@ export function BidListPanel({ rfq, canEdit }: { rfq: Rfq; canEdit: boolean }) {
                         type="checkbox"
                         className="checkbox"
                         checked={invited.has(supplier._id)}
-                        disabled={!eligible || editBidList.isPending}
+                        disabled={!canInvite || editBidList.isPending}
                         onChange={(e) => editBidList.mutate({ supplierId: supplier._id, invite: e.target.checked })}
                       />
                     </td>
                   )}
                   <td className="cell-main">
                     {canEdit ? <label htmlFor={checkboxId}>{supplier.name}</label> : supplier.name}
-                    {canEdit && !eligible && (
+                    {canEdit && !canInvite && (
                       <div className="cell-sub">Cannot be invited while {state.label.toLowerCase()}</div>
                     )}
-                    {!canEdit && !eligible && (
+                    {!canEdit && !canInvite && (
                       <div className="cell-sub">No longer eligible. The RFQ cannot move forward with this supplier.</div>
                     )}
                   </td>

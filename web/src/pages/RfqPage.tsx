@@ -5,6 +5,7 @@ import { useAuth } from "../auth/AuthContext";
 import { Badge } from "../components/Badge";
 import { BidListPanel } from "../components/BidListPanel";
 import { PageHeader } from "../components/PageHeader";
+import { RfqNextStep } from "../components/RfqNextStep";
 import { StateMessage } from "../components/StateMessage";
 import { formatDateTime, timeUntil } from "../lib/format";
 import { INVITATION_STATUS, RFQ_STATUS } from "../lib/labels";
@@ -72,6 +73,7 @@ export function RfqPage() {
         badge={<Badge label={status.label} tone={status.tone} />}
         breadcrumb={breadcrumb(data.title)}
       />
+      {user && !isSupplier && <RfqNextStep rfq={data} role={user.role} />}
       <div className="panel">
         <h2 className="panel-title">Details</h2>
         <dl className="details">
@@ -90,6 +92,16 @@ export function RfqPage() {
             <>
               <dt>Created</dt>
               <dd>{formatDateTime(data.createdAt)}</dd>
+            </>
+          )}
+          {data.approval && (
+            <>
+              <dt>Bid list approval</dt>
+              <dd>
+                {data.approval.decision === "approved" ? "Approved" : "Rejected"} on{" "}
+                {formatDateTime(data.approval.decidedAt)}
+                {data.approval.comment && <div className="cell-sub">Comment: {data.approval.comment}</div>}
+              </dd>
             </>
           )}
           {data.sentAt && (

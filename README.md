@@ -105,6 +105,20 @@ Flags the service can return:
 
 A file that cannot be read at all is rejected with a clear error: `NOT_A_WORKBOOK`, `EMPTY_FILE`, `HEADER_NOT_FOUND`, `NO_DATA_ROWS`, `PDF_NOT_SUPPORTED` or `FILE_TOO_LARGE`.
 
+## Sending an RFQ: click count
+
+From the RFQ list to "sent to suppliers", the buyer needs 5 clicks, plus typing the title.
+
+| # | Click | Where |
+|---|---|---|
+| 1 | New RFQ | RFQ list |
+| 2 | Create RFQ | the form (part, currency and a deadline 21 days ahead are already filled in) |
+| 3 | The "select all" box in the bid list header | RFQ page (or one click per supplier) |
+| 4 | Send for approval | RFQ page |
+| 5 | Send to suppliers | RFQ page, after the manager's approval |
+
+The manager's approval in between is 1 click by a different user (Approve bid list), so 6 clicks in total.
+
 ## From upload to buyer confirmation
 
 1. The supplier uploads a workbook to `POST /rfqs/:id/quotes/upload`. The API saves the file, creates a new quote version with status `queued`, and adds a job, all in one transaction. It answers at once.

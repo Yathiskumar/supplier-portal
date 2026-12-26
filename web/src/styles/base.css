@@ -274,9 +274,6 @@ select.input {
   font-size: var(--text-sm);
   color: var(--text-muted);
 }
-.panel + .panel {
-  margin-top: var(--s4);
-}
 .panel > .alert {
   margin: var(--s4) var(--s4) 0;
 }
@@ -314,7 +311,61 @@ select.input {
 .alert-danger {
   color: var(--danger-fg);
   background: var(--danger-bg);
-  border-color: #efc3bf;
+  border-color: var(--danger-border);
+}
+.alert-info {
+  color: var(--info-fg);
+  background: var(--info-bg);
+  border-color: var(--info-border);
+}
+.alert-warning {
+  color: var(--warning-fg);
+  background: var(--warning-bg);
+  border-color: var(--warning-border);
+}
+.alert-success {
+  color: var(--success-fg);
+  background: var(--success-bg);
+  border-color: var(--success-border);
+}
+
+/* ------------------------------------------------------------ next step */
+/* The bar on an RFQ page that says where the RFQ stands and offers the next action. */
+.step {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s4);
+  padding: var(--s3) var(--s4);
+}
+.step-title {
+  font-weight: 600;
+}
+.step-text {
+  color: var(--text-muted);
+}
+.step-actions {
+  display: flex;
+  gap: var(--s2);
+  flex-shrink: 0;
+}
+.step-form {
+  padding: var(--s4);
+  border-top: 1px solid var(--border);
+}
+.step-form .field {
+  max-width: 560px;
+}
+textarea.input {
+  height: auto;
+  padding: var(--s2) var(--s3);
+  resize: vertical;
+}
+.panel {
+  margin-bottom: var(--s4);
+}
+.panel:last-child {
+  margin-bottom: 0;
 }
 .state-message {
   padding: var(--s6) var(--s4);

@@ -26,6 +26,11 @@
   --danger-fg: #a3261f;
   --danger-bg: #fbe6e4;
 
+  --info-border: #c3d5ee;
+  --success-border: #bfe0cb;
+  --warning-border: #f0d9a4;
+  --danger-border: #efc3bf;
+
   /* Type */
   --font: "IBM Plex Sans", -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   --text-sm: 13px;
