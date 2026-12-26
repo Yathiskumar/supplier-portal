@@ -1,3 +1,4 @@
+import { Part } from "../src/models/part";
 import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { Quote } from "../src/models/quote";
@@ -138,6 +139,17 @@ describe("supplier isolation: parts", () => {
     expect((await get(a, "/parts").expect(200)).body.parts).toHaveLength(1);
     expect((await get(outsider, "/parts").expect(200)).body.parts).toEqual([]);
     await request(app).get("/parts").expect(401);
+  });
+
+  it("a supplier can load the 3D model only for a part it was invited to quote on", async () => {
+    const part = await Part.findOneAndUpdate({}, { modelFile: "toycar.glb" }, { new: true });
+    const url = `/parts/${part!._id}/model`;
+
+    const res = await get(a, url).expect(200);
+    expect(res.headers["content-type"]).toContain("model/gltf-binary");
+    await get(buyer, url).expect(200);
+    await get(outsider, url).expect(404);
+    await request(app).get(url).expect(401);
   });
 });
 

@@ -12,6 +12,8 @@ const schema = z.object({
   DOC_SERVICE_TOKEN: z.string().min(16),
   // Where uploaded files are kept on disk.
   FILES_DIR: z.string().min(1),
+  // Where the parts' 3D models are. They ship inside the API image.
+  MODELS_DIR: z.string().min(1).default("assets/models"),
   // Turns on the routes that move the clock forward. Leave it off in a real deployment.
   SIMULATED_CLOCK: z
     .enum(["true", "false"])

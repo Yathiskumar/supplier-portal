@@ -30,6 +30,10 @@ export interface Part {
   _id: string;
   partNumber: string;
   name: string;
+  // Set when the part has a 3D model.
+  modelFile?: string;
+  // Where the model comes from and its licence.
+  modelCredit?: string;
 }
 
 export interface Clock {

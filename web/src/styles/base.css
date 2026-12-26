@@ -581,6 +581,87 @@ textarea.input {
   border-top: 0;
 }
 
+/* 3D viewer: the picture, the controls under it, then the measured numbers. */
+.viewer {
+  position: relative;
+  height: 460px;
+  background: var(--surface-muted);
+  border-bottom: 1px solid var(--border);
+}
+.viewer canvas {
+  display: block;
+  touch-action: none;
+  cursor: grab;
+}
+.viewer canvas:active {
+  cursor: grabbing;
+}
+.viewer-message {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s3);
+  color: var(--text-muted);
+}
+.viewer-progress {
+  width: 240px;
+  height: 6px;
+  accent-color: var(--primary);
+}
+.viewer-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s3) var(--s5);
+  padding: var(--s3) var(--s4);
+  border-bottom: 1px solid var(--border);
+}
+.viewer-tool {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+}
+.viewer-tool label {
+  font-weight: 500;
+}
+.viewer-tool .input {
+  width: 150px;
+}
+.viewer-tool input[type="range"] {
+  width: 160px;
+  accent-color: var(--primary);
+}
+.viewer-tools > .btn:last-child {
+  margin-left: auto;
+}
+.viewer-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1) var(--s5);
+  padding: var(--s3) var(--s4);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+.viewer-stats .link-button {
+  font-size: var(--text-sm);
+}
+.viewer-credit {
+  margin-left: auto;
+}
+@media (max-width: 720px) {
+  .viewer {
+    height: 320px;
+  }
+  .viewer-tools > .btn:last-child,
+  .viewer-credit {
+    margin-left: 0;
+  }
+}
+
 .state-message {
   padding: var(--s6) var(--s4);
   text-align: center;

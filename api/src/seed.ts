@@ -6,10 +6,22 @@ import { Supplier } from "./models/supplier";
 import { User } from "./models/user";
 import { siteCode } from "./suppliers/service";
 
+// The one seeded part. Its model is the Khronos "ToyCar" sample (CC0), see the README.
+const SEED_PART = {
+  partNumber: "P-1001",
+  name: "Toy car assembly",
+  modelFile: "toycar.glb",
+  modelCredit: 'Model: "Toy Car" by Guido Odendahl, Khronos glTF Sample Assets, CC0 1.0.',
+};
+
 // Loads the demo data once. If users already exist, it does nothing,
 // so restarting the containers never duplicates or resets data.
 export async function seedIfEmpty(): Promise<void> {
-  if ((await User.countDocuments()) > 0) return;
+  if ((await User.countDocuments()) > 0) {
+    // A database seeded before the 3D model was added gets it now.
+    await Part.updateOne({ partNumber: SEED_PART.partNumber, modelFile: { $exists: false } }, { $set: SEED_PART });
+    return;
+  }
 
   const passwordHash = await bcrypt.hash(config.SEED_PASSWORD, 10);
 
@@ -62,7 +74,7 @@ export async function seedIfEmpty(): Promise<void> {
     })),
   ]);
 
-  await Part.create({ partNumber: "P-1001", name: "Demo part" });
+  await Part.create(SEED_PART);
 
   console.log("Seed data loaded: 2 staff users, 4 suppliers, 1 part");
 }

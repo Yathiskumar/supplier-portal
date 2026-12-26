@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { Link, useParams } from "react-router";
 import { ApiError } from "../api/client";
 import { useClock, useParts, useRfq } from "../api/queries";
@@ -11,6 +12,10 @@ import { StateMessage } from "../components/StateMessage";
 import { SupplierQuotePanel } from "../components/SupplierQuotePanel";
 import { formatDateTime, timeUntil } from "../lib/format";
 import { INVITATION_STATUS, RFQ_STATUS } from "../lib/labels";
+
+// The viewer brings three.js with it, which is large. It is loaded only when
+// an RFQ page is opened, so the sign-in and list pages stay small.
+const PartViewer = lazy(() => import("../viewer/PartViewer").then((m) => ({ default: m.PartViewer })));
 
 export function RfqPage() {
   const { id = "" } = useParams();
@@ -120,6 +125,17 @@ export function RfqPage() {
           )}
         </dl>
       </div>
+      {part?.modelFile && (
+        <Suspense
+          fallback={
+            <div className="panel">
+              <StateMessage>Loading the 3D viewer</StateMessage>
+            </div>
+          }
+        >
+          <PartViewer part={part} />
+        </Suspense>
+      )}
       {isSupplier && (
         <SupplierQuotePanel
           rfq={data}
