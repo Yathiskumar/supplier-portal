@@ -535,6 +535,52 @@ textarea.input {
   border-bottom: 1px solid var(--border);
 }
 
+/* A label and its control on one line, for a filter in the page header. */
+.field-inline {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--s2);
+  margin: 0;
+}
+.field-inline label {
+  margin: 0;
+  color: var(--text-muted);
+}
+.field-inline .input {
+  width: 160px;
+}
+.nowrap {
+  white-space: nowrap;
+}
+/* A status bar that follows other content in the same panel. */
+.step-top {
+  border-top: 1px solid var(--border);
+}
+.clock-banner {
+  padding: var(--s2) var(--s4);
+  background: var(--warning-bg);
+  border-bottom: 1px solid var(--warning-border);
+  color: var(--warning-fg);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+.notice-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.notice-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s4);
+  padding: var(--s3) var(--s4);
+  border-top: 1px solid var(--border);
+}
+.notice-list li:first-child {
+  border-top: 0;
+}
+
 .state-message {
   padding: var(--s6) var(--s4);
   text-align: center;

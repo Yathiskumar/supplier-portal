@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
-import type { Clock, Part, Quote, Rfq, Supplier, SupplierState } from "./types";
+import type { AuditEntry, Clock, Notice, Part, Quote, Rfq, Supplier, SupplierState } from "./types";
 
 // One hook per piece of server data. TanStack Query keeps the result in a
 // cache under the queryKey, so two screens asking for the same data share it.
@@ -160,3 +160,38 @@ export const useMySupplier = (enabled: boolean) =>
     queryFn: async () => (await api<{ supplier: Supplier }>("/suppliers/me")).supplier,
     enabled,
   });
+
+export type AuditFilter = "all" | "supplier" | "rfq" | "quote";
+
+// Manager: the audit log, newest first. `names` maps every ID in the entries
+// to what it is called (a user, a supplier, an RFQ or a quote).
+export const useAudit = (filter: AuditFilter) =>
+  useQuery({
+    queryKey: ["audit", filter],
+    queryFn: () =>
+      api<{ entries: AuditEntry[]; names: Record<string, string> }>(
+        `/audit?limit=200${filter === "all" ? "" : `&entityType=${filter}`}`,
+      ),
+  });
+
+// Supplier: its reminders.
+export const useNotices = (enabled: boolean) =>
+  useQuery({
+    queryKey: ["notices"],
+    queryFn: async () => (await api<{ notifications: Notice[] }>("/notifications")).notifications,
+    enabled,
+  });
+
+// Manager, test builds only: move the portal's clock forward, or back to real
+// time. Moving it can close RFQs and send reminders, so afterwards everything
+// on screen is fetched again.
+export function useMoveClock() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (step: { days?: number; hours?: number } | "reset") =>
+      step === "reset"
+        ? api<Clock & { jobsRun?: number }>("/clock/reset", { method: "POST" })
+        : api<Clock & { jobsRun?: number }>("/clock/advance", { method: "POST", body: step }),
+    onSuccess: () => queryClient.invalidateQueries(),
+  });
+}

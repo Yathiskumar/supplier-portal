@@ -1,6 +1,8 @@
 import { Navigate, Outlet, Route, Routes } from "react-router";
 import { useAuth } from "./auth/AuthContext";
 import { AppShell } from "./components/AppShell";
+import { AuditPage } from "./pages/AuditPage";
+import { ClockPage } from "./pages/ClockPage";
 import { NewRfqPage } from "./pages/NewRfqPage";
 import { RfqListPage } from "./pages/RfqListPage";
 import { RfqPage } from "./pages/RfqPage";
@@ -21,6 +23,11 @@ function StaffOnly() {
   return user && user.role !== "supplier" ? <Outlet /> : <Navigate to="/rfqs" replace />;
 }
 
+function ManagerOnly() {
+  const { user } = useAuth();
+  return user?.role === "manager" ? <Outlet /> : <Navigate to="/rfqs" replace />;
+}
+
 export function App() {
   return (
     <Routes>
@@ -32,6 +39,10 @@ export function App() {
           <Route path="/rfqs/:id" element={<RfqPage />} />
           <Route element={<StaffOnly />}>
             <Route path="/suppliers" element={<SuppliersPage />} />
+          </Route>
+          <Route element={<ManagerOnly />}>
+            <Route path="/audit" element={<AuditPage />} />
+            <Route path="/clock" element={<ClockPage />} />
           </Route>
         </Route>
       </Route>

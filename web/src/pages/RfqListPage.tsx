@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { useClock, useMySupplier, useParts, useRfqs } from "../api/queries";
+import { useClock, useMySupplier, useNotices, useParts, useRfqs } from "../api/queries";
 import { useAuth } from "../auth/AuthContext";
 import { Badge } from "../components/Badge";
 import { PageHeader } from "../components/PageHeader";
@@ -17,6 +17,7 @@ export function RfqListPage() {
   const clock = useClock();
   const isSupplier = user?.role === "supplier";
   const mySupplier = useMySupplier(isSupplier);
+  const notices = useNotices(isSupplier);
 
   const header = isSupplier ? (
     <PageHeader title="Invitations" subtitle="Requests for quotation sent to your company" />
@@ -63,6 +64,22 @@ export function RfqListPage() {
     <>
       {header}
       <SupplierStateNotice supplier={mySupplier.data} />
+      {notices.data && notices.data.length > 0 && (
+        <div className="panel">
+          <h2 className="panel-title">Reminders</h2>
+          <ul className="notice-list">
+            {notices.data.map((notice) => (
+              <li key={notice._id}>
+                <div>
+                  Quotes for <Link to={`/rfqs/${notice.rfqId}`}>{notice.rfqTitle}</Link> are due by{" "}
+                  {formatDateTime(notice.deadline)}. No quote had been received from your company.
+                </div>
+                <div className="cell-sub">{formatDateTime(notice.createdAt)}</div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <div className="panel table-scroll">
         {rfqs.data.length === 0 ? (
           <StateMessage title={isSupplier ? "No invitations yet" : "No RFQs yet"}>

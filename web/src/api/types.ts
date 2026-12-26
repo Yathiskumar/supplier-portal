@@ -92,3 +92,27 @@ export interface Quote {
   // Staff only.
   checks?: { openFlags: string[]; partsSum: number | null; total: number | null; totalMatches: boolean | null };
 }
+
+// One line of the audit log, exactly as it was written.
+export interface AuditEntry {
+  _id: string;
+  at: string;
+  actorId?: string;
+  actorRole: Role | "system";
+  action: string;
+  entityType: "supplier" | "rfq" | "quote";
+  entityId: string;
+  from?: string;
+  to?: string;
+  meta?: Record<string, string | number>;
+}
+
+// A message for a supplier, for example a deadline reminder.
+export interface Notice {
+  _id: string;
+  type: string;
+  rfqId: string;
+  rfqTitle: string;
+  deadline: string;
+  createdAt: string;
+}
