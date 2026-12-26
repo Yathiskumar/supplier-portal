@@ -1,8 +1,15 @@
 # Supplier Portal
 
-A small supplier portal: an Express and MongoDB API, a Python document service, and a React front end with a 3D part viewer.
+A supplier portal for sending RFQs and comparing quotes. It has four parts, each in its own container:
 
-Work in progress. This README grows with each build step.
+| Container | What it is |
+|---|---|
+| `web` | React and TypeScript front end with a 3D part viewer (three.js through React Three Fiber), served by nginx |
+| `api` | Node.js and Express API. All rules live here: roles, supplier isolation, the state machine, deadlines |
+| `doc-service` | Python (FastAPI) service that reads a supplier's cost breakdown workbook |
+| `mongo` | MongoDB, the system of record |
+
+Contents: [Run](#run) · [Seeded data](#seeded-data) · [A short tour](#a-short-tour) · [Click count](#sending-an-rfq-click-count) · [3D viewer](#3d-viewer) · [Live updates](#live-updates) · [Deadlines and the clock](#testing-deadlines-with-the-simulated-clock) · [Document service](#document-service) · [Tests](#tests) · [API](#api) · [Not built](#what-is-not-built) · [Assumptions](#assumptions) · [AI tools](#ai-tools-used)
 
 ## Run
 
@@ -20,7 +27,7 @@ To start again from an empty database:
 docker compose down -v
 ```
 
-## Seeded users
+## Seeded data
 
 All seeded users share one demo password: `portal-demo-1`.
 
@@ -33,7 +40,26 @@ All seeded users share one demo password: `portal-demo-1`.
 | cobalt@supplier.test | supplier | Cobalt Precision | active |
 | delta@supplier.test | supplier | Delta Stampings | blocked |
 
-## Sign in
+Two parts are seeded, each with a 3D model:
+
+| Part | Model | Why it is there |
+|---|---|---|
+| P-1001 Toy car assembly | `toycar.glb`, 3 parts | a small assembly, quick to try section and exploded views |
+| P-1002 Concept car body | `carconcept-optimised.glb`, 109 parts | a heavier model, stored as original and optimised, to show the optimisation step |
+
+No RFQ is seeded. Creating and sending one takes six clicks (see below), and it is the first thing to try.
+
+## A short tour
+
+1. Sign in as the buyer. **New RFQ**, type a title, **Create RFQ**. Tick the suppliers and **Send for approval**. Aster (candidate) and Delta (blocked) cannot be picked.
+2. Sign in as the manager and **Approve bid list**. Sign in as the buyer again and **Send to suppliers**.
+3. Sign in as `cobalt@supplier.test`. Open the RFQ, upload `doc-service/samples/sample_3_missing_inconsistent.xlsx`. The status moves from queued to read without a reload.
+4. Still as Cobalt, click **Add comment** in the 3D viewer, click a spot on the model and write a question.
+5. As the buyer, open the RFQ. The comparison grid shows Cobalt's figures with five highlighted cells. Correct them in place, then **Confirm**. Answer Cobalt's comment in the viewer.
+6. Sign in as `borealis@supplier.test`. It sees the RFQ, but none of Cobalt's quote, file or comments.
+7. As the manager, open **Test clock** and move the time past the deadline. The RFQ closes and a late upload is refused. **Audit log** shows every step above.
+
+## Sign in with curl
 
 ```
 curl -X POST http://localhost:4000/auth/login \
@@ -47,7 +73,9 @@ The response has a `token`. Send it on later requests as `Authorization: Bearer 
 
 When an RFQ is sent, the API schedules two jobs: a reminder 24 hours before the deadline, and a close at the deadline. A worker loop checks for due jobs every 5 seconds.
 
-To test this without waiting, a manager can move the portal's clock forward. Sign in as the manager, then:
+To test this without waiting, a manager can move the portal's clock forward on the **Test clock** page. A banner shows while the clock is not on real time. The deadline is at 17:00 on its day, so a new RFQ with the default deadline closes after "21 days" only if it is already past 17:00; otherwise add one more day.
+
+The same with curl, signed in as the manager:
 
 ```
 # what time does the portal think it is?
@@ -119,6 +147,96 @@ From the RFQ list to "sent to suppliers", the buyer needs 5 clicks, plus typing 
 
 The manager's approval in between is 1 click by a different user (Approve bid list), so 6 clicks in total.
 
+## 3D viewer
+
+The viewer is on every RFQ page, for the buyer and for the invited suppliers. It has orbit and zoom with the mouse, **Fit to view**, a section cut along three directions, an exploded view, and **Reset view**. The model's source and licence are shown under it.
+
+### Measured numbers
+
+Measured in the production build (`docker compose up`), in Chrome, on a MacBook Air with an Apple M4 chip (10-core CPU, 10-core GPU), 16 GB memory, built-in 2560 x 1664 display at 60 Hz. The viewer shows the same numbers under the model, measured on the machine you open it on.
+
+| | Toy car (P-1001) | Concept car, optimised (P-1002) | Concept car, original |
+|---|---|---|---|
+| File size | 5.4 MB | 2.4 MB | 11.8 MB |
+| Triangles | 108,936 | 115,184 | 213,347 |
+| Separate parts | 3 | 109 | 109 |
+| Draw calls | 5 | 218 | 218 |
+| Time to draw one frame | 1.8 ms | 2.7 ms | 2.9 ms |
+| Frame rate | 59 per second (browser offers 59) | see note | see note |
+| Load time, local | 0.04 s | 0.06 s | 0.09 s |
+| Download at 1.6 Mbit/s (slow 4G) | 26 s | 11 s | 57 s |
+| Download at 9 Mbit/s (fast 4G) | 4.7 s | 2.0 s | 10.2 s |
+
+How these were measured:
+
+- **Frame rate** is counted over 3 seconds while the viewer redraws every frame. Next to it the viewer counts how many frames the browser offers, so a browser that is capped (for example at 30 in low power mode) is not mistaken for a slow viewer.
+- The concept car's frame rate was read while the laptop held the browser at 30 frames per second (low power mode): it showed 29, with 2.7 ms per frame. Its frame time is far inside the 16.7 ms budget, the same as the toy car's.
+- **Time to draw one frame** is 30 renders in a row, ended with a pixel read-back so the graphics card has really finished. It is the honest number for comparing models, because the frame rate stops at the screen's limit. The budget for 60 frames per second is 16.7 ms.
+- **Load time, local** is from the start of the request to the first drawn frame, with browser and server on the same machine.
+- **Download on a slow connection** was timed with `curl --limit-rate` at 200 KB/s and 1,125 KB/s through nginx, the same speeds as Chrome's "Slow 4G" and "Fast 4G" presets. Add roughly the local load time for parsing.
+
+### Loading on a slow connection
+
+- The 3D code (three.js, about 1 MB) is a separate chunk. It is downloaded only when a page with a viewer opens, so sign-in, lists and the comparison grid do not wait for it.
+- While the model downloads, the viewer shows a progress bar with the percentage. The rest of the page (the grid, the upload form, the comments list) is usable during that time.
+- The model is served through the API with the same supplier check as everything else, so a supplier that is not invited cannot download it.
+- The biggest win is a smaller file, which is what the optimisation step below is for.
+
+### Model optimisation
+
+`tools/model-optimise/optimise.mjs` prepares a model before it is stored. It uses glTF Transform, all offline:
+
+```
+cd tools/model-optimise
+npm install
+node optimise.mjs <input.glb> <output.glb> [--keep 0.5] [--texture 1024]
+```
+
+Steps: remove duplicates and unused data, weld vertices, simplify the geometry (keep half the triangles, error limit 0.1 percent), resize textures to 1024 px and store them as WebP, then compress with Meshopt. The decoder ships with the app, so nothing is fetched from the internet.
+
+Result for the concept car:
+
+| | Original | Optimised |
+|---|---|---|
+| File size | 11.78 MB | 2.36 MB (80 percent smaller) |
+| Triangles | 213,347 | 115,184 |
+| Texture data | 2.92 MB | 0.31 MB |
+| Download at 1.6 Mbit/s | 57 s | 11 s |
+| Time to draw one frame | 2.9 ms | 2.7 ms |
+
+The viewer has an **Optimised / Original** switch for this part, so both can be compared on screen.
+
+What did not improve, and why: draw calls stay at 218 and the frame time barely moves. The tool could merge the 109 parts into a few meshes, which would cut draw calls, but the exploded view and the pinned comments both need the parts to stay separate. On this model the gain is in download size, not in drawing speed.
+
+### Pinned comments
+
+- **Add comment**, then click the model. The click is ray-cast against the model; the hit gives the mesh, the point and the surface direction.
+- One record is one pin: `{ rfqId, supplierId, anchor: { meshName, point, normal }, messages[] }`. The point and normal are stored **in the coordinates of the mesh that was hit**, not of the screen or the whole scene.
+- Because of that, the pin is drawn as a child of its mesh. It stays on the same spot when the camera moves, and it moves with its part in the exploded view, with no per-frame code. A section cut that removes the surface hides the pin too.
+- Clicking a comment in the side list glides the camera to that pin, looking at the surface from the front.
+- A thread belongs to one supplier on one RFQ. A supplier reads and writes only its own thread; this is checked in the API, with tests. The buyer picks a supplier and sees that thread alone. The manager can read but not write.
+
+### Staying responsive
+
+- The canvas draws **on demand**: a frame is drawn only when the camera, a slider or the pins change. A page that sits open costs nothing.
+- Comments and live status changes are React state outside the canvas. A new comment changes one small list of pins; the model is not loaded or built again.
+- Picking uses a BVH (a spatial index over the triangles), so a click on a 100,000-triangle model is answered without a visible pause.
+- Pins are sprites with a fixed size on screen, one small texture each.
+
+## Live updates
+
+The browser keeps one WebSocket open to the API (`/live`). When a quote, a comment or an RFQ changes, the open pages update within about a second: the buyer's grid shows a new upload, both sides see a new comment, the supplier sees the RFQ close.
+
+- The API listens to MongoDB change streams, so a change is announced no matter which route or job made it.
+- A message carries only `{ type, rfqId }`, never data. The browser then fetches through the normal API, so the socket cannot leak anything the API would not give.
+- A supplier receives only events for RFQs it is invited to.
+- The token is sent as the first message, not in the URL, and the socket is closed when the token expires.
+- If the socket drops, the browser reconnects (1 s, 2 s, 4 s, up to 30 s) and refreshes everything once. Slow polling stays on as a fallback, so the portal still works where WebSockets are blocked.
+
+## Escalation
+
+The buyer has 5 days (`REVIEW_LIMIT_DAYS`) to confirm a quote after it is ready. If it is still unconfirmed, a job marks it as overdue and escalates it to the manager: it appears under "Overdue quote reviews" on the RFQ list, is marked in the comparison grid, and is written to the audit log. A quote that was confirmed, or replaced by a newer version, is skipped. The supplier does not see this mark. Try it with the test clock.
+
 ## From upload to buyer confirmation
 
 1. The supplier uploads a workbook to `POST /rfqs/:id/quotes/upload`. The API saves the file, creates a new quote version with status `queued`, and adds a job, all in one transaction. It answers at once.
@@ -164,9 +282,9 @@ docker compose run --rm --no-deps doc-service pytest
 
 They run the three samples and assert the expected flags, and they upload broken files.
 
-The API tests cover the supplier state machine, the bid list rule, the RFQ life cycle, the audit log, supplier isolation, the deadline jobs with the simulated clock, and the upload path: the call-back, retries when the document service is down, buyer corrections and file isolation.
+The API tests cover the supplier state machine, the bid list rule, the RFQ life cycle, the audit log, supplier isolation, the deadline jobs with the simulated clock, and the upload path: the call-back, retries when the document service is down, buyer corrections and file isolation. They also cover pinned comments (a supplier cannot read or write another supplier's thread), the review escalation, and the live socket (no token, a supplier receiving only its own events).
 
-## API so far
+## API
 
 | Route | Who | What |
 |---|---|---|
@@ -189,14 +307,36 @@ The API tests cover the supplier state machine, the bid list rule, the RFQ life 
 | `POST /quotes/:id/confirm` | buyer | confirm a quote once every flagged figure is checked |
 | `GET /files/:id` | any signed-in user | download an uploaded file; a supplier only its own |
 | `POST /internal/extractions/:quoteId` | document service | deliver an extraction result (shared secret) |
+| `GET /quotes/escalated` | buyer, manager | quotes whose review is overdue |
+| `GET /parts` | any signed-in user | staff see the catalogue; a supplier sees only parts of RFQs sent to it |
+| `GET /parts/:id/model` | any signed-in user | the part's 3D model, same rule (`?file=original` for the unoptimised file) |
+| `GET /rfqs/:id/comments` | any signed-in user | pinned comments; a supplier only its own thread |
+| `POST /rfqs/:id/comments` | buyer, supplier | pin a new comment on the model |
+| `POST /comments/:id/replies` | buyer, supplier | answer in a thread |
+| `WS /live` | any signed-in user | change notices, see Live updates |
 | `GET /audit` | manager | the audit log, newest first |
 | `GET /notifications` | supplier | the caller's own reminders |
 | `GET /clock` | any signed-in user | the portal's current time |
 | `POST /clock/advance`, `/clock/reset` | manager | move the simulated clock |
 
+## What is not built
+
+Three of the optional items are not in this build. They are covered in the design document.
+
+- **Local AI extraction.** The document service reads workbooks with rules and fuzzy column matching, and gives every figure a confidence. No model is involved.
+- **Award.** The flow ends at confirmed, comparable quotes. There is no award recommendation step.
+- **Languages.** The interface is in English only.
+
+Also left out on purpose: supplier self-registration (suppliers are seeded), email (reminders are in-portal notifications), and the PLM and ERP connections (parts and models are seeded).
+
 ## Assumptions
 
-- A supplier becomes Active when it wins business. Until the award step exists, the manager moves a supplier from Approved to Active directly.
+- A supplier becomes Active when it wins business. As there is no award step, the manager moves a supplier from Approved to Active directly.
+- An RFQ is for one part.
+- The brief asks for an escalation "when an approval is left untouched". The bid list approval already belongs to the manager, so the step I escalate is the buyer's confirmation of a quote: after 5 days it goes to the manager.
+- Pinned comments stay open after an RFQ closes, so buyer and supplier can finish a discussion. Quotes do not: a late quote is always refused.
+- An RFQ's "closed" time is when the close job ran. After a jump of the test clock it can be later than the deadline itself; the deadline is what decides whether a quote is late.
+- Sign-ins are not written to the audit log. State changes, approvals, uploads, corrections, confirmations and comments are.
 - The brief does not say how a Blocked supplier comes back. Here a manager can return it only to the state it was blocked from.
 - The buyer allocation matrix is out of scope for the build: any buyer can work on any RFQ.
 - Reminders are stored as notifications for the supplier to read in the portal. No email is sent.
@@ -207,3 +347,16 @@ The API tests cover the supplier state machine, the bid list rule, the RFQ life 
 - The document service reads `.xlsx` workbooks. Scanned PDFs are rejected with a clear message; reading them is described in the design document.
 - A total is accepted if it is within 2 cents, or 0.1 percent, of the sum of its parts, to allow for rounding.
 - A supplier sees an RFQ only after it is sent, and never sees the bid list, because the names of the other invited suppliers are also another supplier's data.
+
+## AI tools used
+
+- **Claude Code** for nearly all of the coding help. I decided the design first (the data model, where isolation is enforced, the job queue, how pins are anchored) and then gave it small, specific tasks: scaffolding, seed data, the sample workbooks, repetitive handlers, first drafts of tests and of the screens. I built one feature at a time, ran it, and checked it in the browser before moving on.
+- **ChatGPT** in the browser, a few times, for a second opinion on a design question.
+
+Everything it wrote I read and ran. The tests are the check I rely on most: 106 for the API (isolation, state machine, deadlines, uploads, comments, live updates) and 56 for the document service.
+
+## Credits
+
+- "Toy Car" by Guido Odendahl, Khronos glTF Sample Assets, CC0 1.0.
+- "Car Concept" by Eric Chadwick, © 2024 Darmstadt Graphics Group GmbH, Khronos glTF Sample Assets, CC BY 4.0. Simplified and compressed for this portal.
+- IBM Plex Sans, SIL Open Font License 1.1.
