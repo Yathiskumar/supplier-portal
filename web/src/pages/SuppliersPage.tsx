@@ -126,6 +126,7 @@ export function SuppliersPage() {
         ) : !suppliers.data ? (
           <StateMessage>Loading</StateMessage>
         ) : (
+          <div className="table-scroll">
           <table className="table">
             <thead>
               <tr>
@@ -179,6 +180,7 @@ export function SuppliersPage() {
               })}
             </tbody>
           </table>
+          </div>
         )}
       </div>
     </>

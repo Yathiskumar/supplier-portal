@@ -8,10 +8,10 @@ const DEMO_PASSWORD = "portal-demo-1";
 const DEMO_ACCOUNTS = [
   { email: "buyer@portal.test", label: "Buyer" },
   { email: "manager@portal.test", label: "Manager" },
-  { email: "aster@supplier.test", label: "Supplier, candidate" },
-  { email: "borealis@supplier.test", label: "Supplier, approved" },
-  { email: "cobalt@supplier.test", label: "Supplier, active" },
-  { email: "delta@supplier.test", label: "Supplier, blocked" },
+  { email: "aster@supplier.test", label: "Supplier, Aster Castings" },
+  { email: "borealis@supplier.test", label: "Supplier, Borealis Forge" },
+  { email: "cobalt@supplier.test", label: "Supplier, Cobalt Precision" },
+  { email: "delta@supplier.test", label: "Supplier, Delta Stampings" },
 ];
 
 export function SignInPage() {

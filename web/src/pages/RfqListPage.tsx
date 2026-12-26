@@ -1,9 +1,10 @@
 import { Link } from "react-router";
-import { useClock, useParts, useRfqs } from "../api/queries";
+import { useClock, useMySupplier, useParts, useRfqs } from "../api/queries";
 import { useAuth } from "../auth/AuthContext";
 import { Badge } from "../components/Badge";
 import { PageHeader } from "../components/PageHeader";
 import { StateMessage } from "../components/StateMessage";
+import { SupplierStateNotice } from "../components/SupplierStateNotice";
 import { formatDateTime, timeUntil } from "../lib/format";
 import { INVITATION_STATUS, RFQ_STATUS } from "../lib/labels";
 
@@ -15,6 +16,7 @@ export function RfqListPage() {
   const parts = useParts();
   const clock = useClock();
   const isSupplier = user?.role === "supplier";
+  const mySupplier = useMySupplier(isSupplier);
 
   const header = isSupplier ? (
     <PageHeader title="Invitations" subtitle="Requests for quotation sent to your company" />
@@ -60,6 +62,7 @@ export function RfqListPage() {
   return (
     <>
       {header}
+      <SupplierStateNotice supplier={mySupplier.data} />
       <div className="panel table-scroll">
         {rfqs.data.length === 0 ? (
           <StateMessage title={isSupplier ? "No invitations yet" : "No RFQs yet"}>

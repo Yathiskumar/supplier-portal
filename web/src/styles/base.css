@@ -435,45 +435,48 @@ textarea.input {
 .table-scroll {
   overflow-x: auto;
 }
-.grid th,
-.grid td {
+.table.grid th,
+.table.grid td {
   border-right: 1px solid var(--border);
   vertical-align: top;
 }
-.grid th:last-child,
-.grid td:last-child {
+.table.grid th:last-child,
+.table.grid td:last-child {
   border-right: 0;
 }
-.grid thead th {
-  min-width: 220px;
+/* Supplier columns share the width equally, whatever is in them. */
+.table.grid {
+  table-layout: fixed;
+  min-width: calc(160px + var(--grid-columns, 1) * 240px);
+}
+.table.grid thead th {
   white-space: normal;
 }
-.grid thead th:first-child {
-  min-width: 160px;
+.table.grid thead th:first-child {
   width: 160px;
 }
-.grid tbody th,
-.grid tfoot th {
+.table.grid tbody th,
+.table.grid tfoot th {
   background: var(--surface-muted);
   font-size: var(--text-md);
   font-weight: 500;
   text-align: left;
   color: var(--text);
 }
-.grid tfoot td,
-.grid tfoot th {
+.table.grid tfoot td,
+.table.grid tfoot th {
   border-top: 1px solid var(--border);
   border-bottom: 0;
 }
-.grid tfoot tr:first-child td,
-.grid tfoot tr:first-child th {
+.table.grid tfoot tr:first-child td,
+.table.grid tfoot tr:first-child th {
   border-top: 1px solid var(--border-strong);
 }
-.grid .row-total td,
-.grid .row-total th {
+.table.grid .row-total td,
+.table.grid .row-total th {
   font-weight: 600;
 }
-.grid .num {
+.table.grid .num {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
@@ -485,14 +488,14 @@ textarea.input {
 .grid-status {
   margin-top: var(--s1);
 }
-.grid td.grid-flagged {
+.table.grid td.grid-flagged {
   background: var(--warning-bg);
   box-shadow: inset 3px 0 0 var(--warning-fg);
 }
-.grid td.grid-empty {
+.table.grid td.grid-empty {
   background: var(--surface-muted);
 }
-.grid .cell-sub {
+.table.grid .cell-sub {
   white-space: normal;
   font-weight: 400;
 }
@@ -729,6 +732,12 @@ textarea.input {
 @media (max-width: 480px) {
   .topbar-user > div {
     display: none;
+  }
+  .topbar-inner {
+    gap: var(--s3);
+  }
+  .nav a {
+    padding: 0 var(--s2);
   }
 }
 

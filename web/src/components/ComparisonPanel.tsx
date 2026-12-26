@@ -1,5 +1,5 @@
 import { createColumnHelper, tableFeatures, useTable } from "@tanstack/react-table";
-import { useMemo, useState, type FormEvent } from "react";
+import { useMemo, useState, type CSSProperties, type FormEvent } from "react";
 import { downloadFile } from "../api/client";
 import { useQuotes, useReviewQuote, useSuppliers } from "../api/queries";
 import { COST_FIELDS, type CostField, type Quote, type Rfq } from "../api/types";
@@ -116,7 +116,10 @@ export function ComparisonPanel({ rfq, canReview }: { rfq: Rfq; canReview: boole
         <StateMessage title="No quotes yet">Quotes appear here as soon as a supplier sends one.</StateMessage>
       ) : (
         <div className="table-scroll">
-          <table className="table grid">
+          <table
+            className="table grid"
+            style={{ "--grid-columns": supplierColumns.length } as CSSProperties}
+          >
             <thead>
               {table.getHeaderGroups().map((group) => (
                 <tr key={group.id}>

@@ -152,3 +152,11 @@ export function useChangeSupplierState() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["suppliers"] }),
   });
 }
+
+// Supplier: the signed-in user's own company, with its state.
+export const useMySupplier = (enabled: boolean) =>
+  useQuery({
+    queryKey: ["suppliers", "me"],
+    queryFn: async () => (await api<{ supplier: Supplier }>("/suppliers/me")).supplier,
+    enabled,
+  });

@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent } from "react";
 import { downloadFile } from "../api/client";
-import { useQuotes, useUploadQuote } from "../api/queries";
+import { useMySupplier, useQuotes, useUploadQuote } from "../api/queries";
 import { COST_FIELDS, type Quote, type Rfq } from "../api/types";
 import { formatAmount, formatDateTime } from "../lib/format";
 import { COST_FIELD_LABEL, EXTRACTION_STATUS } from "../lib/labels";
@@ -15,6 +15,8 @@ const MAX_BYTES = 30 * 1024 * 1024;
 export function SupplierQuotePanel({ rfq, open }: { rfq: Rfq; open: boolean }) {
   const quotes = useQuotes(rfq._id);
   const upload = useUploadQuote(rfq._id);
+  // A blocked company can still see its earlier quotes, but not send a new one.
+  const blocked = useMySupplier(true).data?.state === "blocked";
   const fileInput = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [fileError, setFileError] = useState("");
@@ -61,7 +63,11 @@ export function SupplierQuotePanel({ rfq, open }: { rfq: Rfq; open: boolean }) {
           )}
         </div>
 
-        {open ? (
+        {blocked ? (
+          <div className="alert alert-warning">
+            Your company is blocked at the moment. It cannot send quotes.
+          </div>
+        ) : open ? (
           <form className="upload" onSubmit={submit} noValidate>
             {upload.error && (
               <div className="alert alert-danger" role="alert">
@@ -107,29 +113,31 @@ export function SupplierQuotePanel({ rfq, open }: { rfq: Rfq; open: boolean }) {
             {open ? "Upload your cost breakdown workbook above." : "No quote was sent for this RFQ."}
           </StateMessage>
         ) : (
-          <table className="table">
-            <thead>
-              <tr>
-                <th>Version</th>
-                <th>Sent</th>
-                <th>File</th>
-                <th>Status</th>
-                <th className="num">Total unit price</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              {versions.map((quote) => (
-                <VersionRow
-                  key={quote._id}
-                  quote={quote}
-                  latest={quote === versions[0]}
-                  shown={quote === shown}
-                  onShow={() => setShownId(quote._id)}
-                />
-              ))}
-            </tbody>
-          </table>
+          <div className="table-scroll">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Version</th>
+                  <th>Sent</th>
+                  <th>File</th>
+                  <th>Status</th>
+                  <th className="num">Total unit price</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                {versions.map((quote) => (
+                  <VersionRow
+                    key={quote._id}
+                    quote={quote}
+                    latest={quote === versions[0]}
+                    shown={quote === shown}
+                    onShow={() => setShownId(quote._id)}
+                  />
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
 
@@ -233,35 +241,37 @@ function VersionDetails({ quote }: { quote: Quote }) {
           new version.
         </div>
       )}
-      <table className="table">
-        <thead>
-          <tr>
-            <th>Item</th>
-            <th className="num">Value</th>
-            <th>Cell</th>
-            <th>Note</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr className={quote.currency.flag ? "row-flagged" : undefined}>
-            <td>Currency</td>
-            <td className="num">{quote.currency.extracted ?? "Not given"}</td>
-            <td></td>
-            <td>{quote.currency.reason ?? ""}</td>
-          </tr>
-          {COST_FIELDS.map((name) => {
-            const field = quote.fields[name];
-            return (
-              <tr key={name} className={field.flag ? "row-flagged" : undefined}>
-                <td>{COST_FIELD_LABEL[name]}</td>
-                <td className="num">{formatAmount(field.extracted)}</td>
-                <td>{field.cell ?? ""}</td>
-                <td>{field.reason ?? ""}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+      <div className="table-scroll">
+        <table className="table">
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th className="num">Value</th>
+              <th>Cell</th>
+              <th>Note</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr className={quote.currency.flag ? "row-flagged" : undefined}>
+              <td>Currency</td>
+              <td className="num">{quote.currency.extracted ?? "Not given"}</td>
+              <td></td>
+              <td>{quote.currency.reason ?? ""}</td>
+            </tr>
+            {COST_FIELDS.map((name) => {
+              const field = quote.fields[name];
+              return (
+                <tr key={name} className={field.flag ? "row-flagged" : undefined}>
+                  <td>{COST_FIELD_LABEL[name]}</td>
+                  <td className="num">{formatAmount(field.extracted)}</td>
+                  <td>{field.cell ?? ""}</td>
+                  <td>{field.reason ?? ""}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
