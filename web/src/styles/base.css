@@ -431,6 +431,91 @@ textarea.input {
   background: var(--warning-bg);
 }
 
+/* Comparison grid: items down the side, one column per supplier. */
+.table-scroll {
+  overflow-x: auto;
+}
+.grid th,
+.grid td {
+  border-right: 1px solid var(--border);
+  vertical-align: top;
+}
+.grid th:last-child,
+.grid td:last-child {
+  border-right: 0;
+}
+.grid thead th {
+  min-width: 220px;
+  white-space: normal;
+}
+.grid thead th:first-child {
+  min-width: 160px;
+  width: 160px;
+}
+.grid tbody th,
+.grid tfoot th {
+  background: var(--surface-muted);
+  font-size: var(--text-md);
+  font-weight: 500;
+  text-align: left;
+  color: var(--text);
+}
+.grid tfoot td,
+.grid tfoot th {
+  border-top: 1px solid var(--border);
+  border-bottom: 0;
+}
+.grid tfoot tr:first-child td,
+.grid tfoot tr:first-child th {
+  border-top: 1px solid var(--border-strong);
+}
+.grid .row-total td,
+.grid .row-total th {
+  font-weight: 600;
+}
+.grid .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.grid-supplier {
+  font-size: var(--text-md);
+  font-weight: 600;
+  color: var(--text);
+}
+.grid-status {
+  margin-top: var(--s1);
+}
+.grid td.grid-flagged {
+  background: var(--warning-bg);
+  box-shadow: inset 3px 0 0 var(--warning-fg);
+}
+.grid td.grid-empty {
+  background: var(--surface-muted);
+}
+.grid .cell-sub {
+  white-space: normal;
+  font-weight: 400;
+}
+.grid-edit {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--s2);
+  margin-bottom: var(--s1);
+}
+.grid-edit .input {
+  width: 110px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.grid-edit .field-error {
+  width: 100%;
+  text-align: right;
+}
+.text-danger {
+  color: var(--danger-fg);
+}
+
 .state-message {
   padding: var(--s6) var(--s4);
   text-align: center;

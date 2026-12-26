@@ -4,6 +4,7 @@ import { useClock, useParts, useRfq } from "../api/queries";
 import { useAuth } from "../auth/AuthContext";
 import { Badge } from "../components/Badge";
 import { BidListPanel } from "../components/BidListPanel";
+import { ComparisonPanel } from "../components/ComparisonPanel";
 import { PageHeader } from "../components/PageHeader";
 import { RfqNextStep } from "../components/RfqNextStep";
 import { StateMessage } from "../components/StateMessage";
@@ -124,6 +125,9 @@ export function RfqPage() {
           rfq={data}
           open={data.status === "sent" && new Date(data.deadline) > new Date(clock.data.now)}
         />
+      )}
+      {!isSupplier && (data.status === "sent" || data.status === "closed") && (
+        <ComparisonPanel rfq={data} canReview={user?.role === "buyer"} />
       )}
       {!isSupplier && <BidListPanel rfq={data} canEdit={user?.role === "buyer" && data.status === "draft"} />}
     </>

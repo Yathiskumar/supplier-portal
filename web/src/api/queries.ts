@@ -106,3 +106,32 @@ export function useUploadQuote(rfqId: string) {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["quotes", rfqId] }),
   });
 }
+
+// Buyer: the two review actions on a quote. Both answer with the updated
+// quote, which replaces the old one in the cached list.
+export function useReviewQuote(rfqId: string) {
+  const queryClient = useQueryClient();
+  const store = (quote: Quote) =>
+    queryClient.setQueryData<Quote[]>(["quotes", rfqId], (old) =>
+      old?.map((q) => (q._id === quote._id ? quote : q)),
+    );
+
+  // Sets the buyer's value for one figure. The supplier's own value is kept by the API.
+  const correct = useMutation({
+    mutationFn: async (input: { quoteId: string; field: string; value: number | string }) =>
+      (
+        await api<{ quote: Quote }>(`/quotes/${input.quoteId}/fields/${input.field}`, {
+          method: "PATCH",
+          body: { value: input.value },
+        })
+      ).quote,
+    onSuccess: store,
+  });
+  // Refused by the API while any flagged figure has not been checked.
+  const confirm = useMutation({
+    mutationFn: async (quoteId: string) =>
+      (await api<{ quote: Quote }>(`/quotes/${quoteId}/confirm`, { method: "POST" })).quote,
+    onSuccess: store,
+  });
+  return { correct, confirm };
+}
