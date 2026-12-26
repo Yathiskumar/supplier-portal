@@ -47,3 +47,46 @@ export interface Supplier {
   state: SupplierState;
   sites: { _id: string; name: string; country: string; supplierCode?: string }[];
 }
+
+export const COST_FIELDS = [
+  "material",
+  "process",
+  "overhead",
+  "tooling",
+  "logistics",
+  "margin",
+  "totalUnitPrice",
+] as const;
+export type CostField = (typeof COST_FIELDS)[number];
+
+// One figure of a quote. `extracted` is what the supplier sent; `corrected`
+// is the buyer's value next to it, which the API leaves out for a supplier.
+export interface QuoteValue<T> {
+  extracted: T | null;
+  confidence?: number;
+  flag?: string;
+  reason?: string;
+  raw?: string;
+  cell?: string;
+  corrected?: { value: T; at: string };
+}
+
+export type ExtractionStatus = "queued" | "processing" | "done" | "failed";
+
+// One version of one supplier's quote for one RFQ.
+export interface Quote {
+  _id: string;
+  rfqId: string;
+  supplierId: string;
+  version: number;
+  source: "manual" | "upload";
+  currency: QuoteValue<string>;
+  fields: Record<CostField, QuoteValue<number>>;
+  fileId?: string;
+  fileName?: string;
+  extraction?: { status: ExtractionStatus; error?: { code: string; message: string } };
+  submittedAt: string;
+  confirmedAt?: string;
+  // Staff only.
+  checks?: { openFlags: string[]; partsSum: number | null; total: number | null; totalMatches: boolean | null };
+}

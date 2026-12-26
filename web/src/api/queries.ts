@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
-import type { Clock, Part, Rfq, Supplier } from "./types";
+import type { Clock, Part, Quote, Rfq, Supplier } from "./types";
 
 // One hook per piece of server data. TanStack Query keeps the result in a
 // cache under the queryKey, so two screens asking for the same data share it.
@@ -72,5 +72,37 @@ export function useRfqAction(rfqId: string) {
       queryClient.setQueryData(["rfqs", rfqId], rfq);
       queryClient.invalidateQueries({ queryKey: ["rfqs"], exact: true });
     },
+  });
+}
+
+// A workbook that has been uploaded but not read yet.
+const isBeingRead = (quote: Quote) =>
+  quote.extraction?.status === "queued" || quote.extraction?.status === "processing";
+
+// Every quote version for an RFQ that this user may see: a supplier gets its
+// own, staff get all. While a workbook is still being read the list is fetched
+// again every two seconds, which is how the status changes on screen by itself.
+export const useQuotes = (rfqId: string) =>
+  useQuery({
+    queryKey: ["quotes", rfqId],
+    queryFn: async () => (await api<{ quotes: Quote[] }>(`/rfqs/${rfqId}/quotes`)).quotes,
+    // Every 2 seconds while a workbook is being read, otherwise every 15, so a
+    // buyer also sees a quote that arrives while the page is open.
+    refetchInterval: (query) => (query.state.data?.some(isBeingRead) ? 2000 : 15000),
+    // Keep checking even when the browser tab is not in front.
+    refetchIntervalInBackground: true,
+  });
+
+// Supplier: upload a workbook as a new quote version. The API answers at once
+// with status "queued"; the reading happens in the background.
+export function useUploadQuote(rfqId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (file: File) => {
+      const form = new FormData();
+      form.append("file", file);
+      return (await api<{ quote: Quote }>(`/rfqs/${rfqId}/quotes/upload`, { form })).quote;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["quotes", rfqId] }),
   });
 }

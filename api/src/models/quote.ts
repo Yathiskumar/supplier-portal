@@ -100,6 +100,8 @@ const quoteSchema = new Schema({
   note: { type: String },
   // Set for uploads only.
   fileId: { type: Schema.Types.ObjectId, ref: "File" },
+  // Copied from the file record so a list of versions can show it without a second lookup.
+  fileName: { type: String },
   extraction: { type: extractionSchema },
   submittedBy: { type: Schema.Types.ObjectId, ref: "User", required: true },
   submittedAt: { type: Date, required: true },

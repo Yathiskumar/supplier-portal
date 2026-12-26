@@ -151,6 +151,7 @@ quoteRouter.post("/rfqs/:rfqId/quotes/upload", requireRole("supplier"), upload.s
           version,
           source: "upload",
           fileId,
+          fileName: req.file!.originalname,
           extraction: { status: "queued" },
           submittedBy: user.id,
           submittedAt: now(),

@@ -7,6 +7,7 @@ import { BidListPanel } from "../components/BidListPanel";
 import { PageHeader } from "../components/PageHeader";
 import { RfqNextStep } from "../components/RfqNextStep";
 import { StateMessage } from "../components/StateMessage";
+import { SupplierQuotePanel } from "../components/SupplierQuotePanel";
 import { formatDateTime, timeUntil } from "../lib/format";
 import { INVITATION_STATUS, RFQ_STATUS } from "../lib/labels";
 
@@ -118,6 +119,12 @@ export function RfqPage() {
           )}
         </dl>
       </div>
+      {isSupplier && (
+        <SupplierQuotePanel
+          rfq={data}
+          open={data.status === "sent" && new Date(data.deadline) > new Date(clock.data.now)}
+        />
+      )}
       {!isSupplier && <BidListPanel rfq={data} canEdit={user?.role === "buyer" && data.status === "draft"} />}
     </>
   );

@@ -31,15 +31,19 @@ export function setSignedOutHandler(handler: () => void): void {
   onSignedOut = handler;
 }
 
-export async function api<T>(path: string, options: { method?: string; body?: unknown } = {}): Promise<T> {
+// `body` is sent as JSON. `form` is sent as a multipart form, which is how a file is uploaded.
+export async function api<T>(
+  path: string,
+  options: { method?: string; body?: unknown; form?: FormData } = {},
+): Promise<T> {
   const token = readSession<{ token: string }>()?.token;
   const res = await fetch(`/api${path}`, {
-    method: options.method ?? "GET",
+    method: options.method ?? (options.form ? "POST" : "GET"),
     headers: {
       ...(options.body !== undefined ? { "content-type": "application/json" } : {}),
       ...(token ? { authorization: `Bearer ${token}` } : {}),
     },
-    body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+    body: options.form ?? (options.body !== undefined ? JSON.stringify(options.body) : undefined),
   });
 
   const data = await res.json().catch(() => null);
@@ -53,4 +57,18 @@ export async function api<T>(path: string, options: { method?: string; body?: un
     );
   }
   return data as T;
+}
+
+// Downloads a file through the API. A plain link cannot be used, because the
+// browser would not send the sign-in token with it.
+export async function downloadFile(fileId: string, fallbackName: string): Promise<void> {
+  const token = readSession<{ token: string }>()?.token;
+  const res = await fetch(`/api/files/${fileId}`, { headers: token ? { authorization: `Bearer ${token}` } : {} });
+  if (!res.ok) throw new ApiError(res.status, "DOWNLOAD_FAILED", "The file could not be downloaded.");
+  const url = URL.createObjectURL(await res.blob());
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = fallbackName;
+  link.click();
+  URL.revokeObjectURL(url);
 }

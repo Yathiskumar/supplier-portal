@@ -25,3 +25,8 @@ export function toLocalInputValue(date: Date): string {
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
+
+// Money figures: always two to four decimals, with thousands separators.
+const amountFormat = new Intl.NumberFormat("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+export const formatAmount = (value: number | null | undefined) =>
+  value === null || value === undefined ? "Not given" : amountFormat.format(value);

@@ -277,6 +277,14 @@ select.input {
 .panel > .alert {
   margin: var(--s4) var(--s4) 0;
 }
+/* An alert that is the last thing in a panel keeps the same space below as above. */
+.panel > .alert:last-child {
+  margin-bottom: var(--s4);
+}
+/* An alert that is the last thing in a panel keeps the same gap below it. */
+.panel > .alert:last-child {
+  margin-bottom: var(--s4);
+}
 .details {
   display: grid;
   grid-template-columns: 180px 1fr;
@@ -367,6 +375,62 @@ textarea.input {
 .panel:last-child {
   margin-bottom: 0;
 }
+/* File upload: the file field and its button on one line. */
+.upload {
+  padding: var(--s4);
+  border-bottom: 1px solid var(--border);
+}
+.upload .field {
+  max-width: 640px;
+  margin: 0;
+}
+.upload-row {
+  display: flex;
+  gap: var(--s2);
+}
+.input-file {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  line-height: calc(var(--control-height) - 2px);
+  cursor: pointer;
+}
+.input-file::file-selector-button {
+  height: calc(var(--control-height) - 2px);
+  margin-right: var(--s3);
+  padding: 0 var(--s3);
+  border: 0;
+  border-right: 1px solid var(--border-strong);
+  background: var(--surface-muted);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+/* A button that reads as a link, for actions inside table rows. */
+.link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--primary);
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+.link-button:hover {
+  text-decoration: underline;
+}
+.link-button[aria-pressed="true"] {
+  color: var(--text-muted);
+  cursor: default;
+  text-decoration: none;
+}
+.table tr.row-selected td {
+  background: var(--surface-muted);
+}
+.table tr.row-flagged td {
+  background: var(--warning-bg);
+}
+
 .state-message {
   padding: var(--s6) var(--s4);
   text-align: center;

@@ -1,4 +1,4 @@
-import type { RfqStatus, Role, SupplierState } from "../api/types";
+import type { CostField, ExtractionStatus, RfqStatus, Role, SupplierState } from "../api/types";
 
 // The words shown for each status and role. Defined once, so the same status
 // never has two different names or colours on two screens.
@@ -34,3 +34,21 @@ export const SUPPLIER_STATE: Record<SupplierState, { label: string; tone: Tone }
 
 // The bid list rule, as the API enforces it: only these states can be invited.
 export const canBeInvited = (state: SupplierState) => state === "approved" || state === "active";
+
+// Where an uploaded workbook is on its way through the document service.
+export const EXTRACTION_STATUS: Record<ExtractionStatus, { label: string; tone: Tone }> = {
+  queued: { label: "Waiting to be read", tone: "neutral" },
+  processing: { label: "Being read", tone: "info" },
+  done: { label: "Read", tone: "success" },
+  failed: { label: "Could not be read", tone: "danger" },
+};
+
+export const COST_FIELD_LABEL: Record<CostField, string> = {
+  material: "Material",
+  process: "Process",
+  overhead: "Overhead",
+  tooling: "Tooling",
+  logistics: "Logistics",
+  margin: "Margin",
+  totalUnitPrice: "Total unit price",
+};
