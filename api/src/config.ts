@@ -14,6 +14,8 @@ const schema = z.object({
   FILES_DIR: z.string().min(1),
   // Where the parts' 3D models are. They ship inside the API image.
   MODELS_DIR: z.string().min(1).default("assets/models"),
+  // How long the buyer has to review a quote before it escalates to the manager.
+  REVIEW_LIMIT_DAYS: z.coerce.number().positive().default(5),
   // Turns on the routes that move the clock forward. Leave it off in a real deployment.
   SIMULATED_CLOCK: z
     .enum(["true", "false"])

@@ -43,6 +43,7 @@ export function quoteFor(quote: QuoteInstance, user: AuthUser) {
     delete view.currency.corrected;
     delete view.confirmedBy;
     delete view.confirmedAt;
+    delete view.escalatedAt;
     return view;
   }
   return { ...view, checks: quoteChecks(quote) };

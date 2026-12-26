@@ -32,6 +32,8 @@ export interface Part {
   name: string;
   // Set when the part has a 3D model.
   modelFile?: string;
+  // Set when the model was optimised and the file from before is kept for comparison.
+  modelOriginalFile?: string;
   // Where the model comes from and its licence.
   modelCredit?: string;
 }
@@ -93,6 +95,8 @@ export interface Quote {
   extraction?: { status: ExtractionStatus; error?: { code: string; message: string } };
   submittedAt: string;
   confirmedAt?: string;
+  // Staff only: the buyer did not review this quote within the time limit.
+  escalatedAt?: string;
   // Staff only.
   checks?: { openFlags: string[]; partsSum: number | null; total: number | null; totalMatches: boolean | null };
 }
@@ -119,4 +123,33 @@ export interface Notice {
   rfqTitle: string;
   deadline: string;
   createdAt: string;
+}
+
+// Where a comment sits on the model: a point and the surface direction there,
+// both in the named mesh's own coordinates.
+export interface Anchor {
+  meshName: string;
+  point: [number, number, number];
+  normal: [number, number, number];
+}
+
+// One pin on the model with its conversation. `supplierId` is whose thread it is in.
+export interface PinnedComment {
+  _id: string;
+  rfqId: string;
+  supplierId: string;
+  anchor: Anchor;
+  messages: { authorRole: "buyer" | "supplier"; authorName: string; text: string; at: string }[];
+  createdAt: string;
+}
+
+// A quote whose review is overdue and has been escalated to the manager.
+export interface Escalation {
+  quoteId: string;
+  rfqId: string;
+  rfqTitle: string;
+  supplierName: string;
+  version: number;
+  submittedAt: string;
+  escalatedAt: string;
 }

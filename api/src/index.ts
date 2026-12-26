@@ -4,6 +4,8 @@ import { loadClock } from "./clock";
 import { config } from "./config";
 import { initModels } from "./db";
 import { startWorker } from "./jobs/worker";
+import { attachLive } from "./live/hub";
+import { watchChanges } from "./live/watch";
 import { seedIfEmpty } from "./seed";
 
 async function main() {
@@ -17,9 +19,12 @@ async function main() {
   await loadClock();
   startWorker();
 
-  createApp().listen(config.PORT, () => {
+  const server = createApp().listen(config.PORT, () => {
     console.log(`API listening on port ${config.PORT}`);
   });
+  // Live updates: the WebSocket endpoint, fed by the database's change streams.
+  attachLive(server);
+  watchChanges();
 }
 
 main().catch((err) => {

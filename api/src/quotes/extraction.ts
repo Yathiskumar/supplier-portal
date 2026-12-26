@@ -1,3 +1,4 @@
+import { scheduleEscalation } from "./escalation";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import type { Types } from "mongoose";
@@ -159,6 +160,8 @@ export async function applyExtraction(quoteId: Types.ObjectId, body: CallbackBod
     }
 
     await Quote.updateOne({ _id: quoteId }, { $set: set }, { session });
+    // A workbook that could be read is now waiting for the buyer: start the time limit.
+    if (outcome.status === "done") await scheduleEscalation(quoteId, session);
     // The watchdog job has nothing left to wait for.
     await Job.updateOne(
       { type: "doc.extract", targetId: quoteId, status: { $in: ["pending", "running"] } },

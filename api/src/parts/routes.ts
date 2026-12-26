@@ -28,11 +28,13 @@ partRouter.get("/", async (req, res) => {
 // file is never reachable by a plain public address.
 partRouter.get("/:id/model", async (req, res) => {
   const part = await Part.findOne({ _id: toObjectId(req.params.id, "Part"), ...(await visibleParts(req.user!)) });
-  if (!part?.modelFile) throw new HttpError(404, "NOT_FOUND", "Model not found");
+  // "?file=original" asks for the file as it was before optimisation.
+  const file = req.query.file === "original" ? part?.modelOriginalFile : part?.modelFile;
+  if (!file) throw new HttpError(404, "NOT_FOUND", "Model not found");
 
   // path.basename() drops any folder from the stored name, so it cannot point outside the models folder.
   res.type("model/gltf-binary");
   // The browser may keep its copy, but must ask the API whether it is still current and allowed.
   res.set("Cache-Control", "private, no-cache");
-  res.sendFile(path.resolve(config.MODELS_DIR, path.basename(part.modelFile)));
+  res.sendFile(path.resolve(config.MODELS_DIR, path.basename(file)));
 });

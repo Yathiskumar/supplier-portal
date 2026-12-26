@@ -18,10 +18,13 @@ const ACTION_LABEL: Record<string, string> = {
   "rfq.sent": "RFQ sent to suppliers",
   "rfq.reminder_sent": "Deadline reminder sent",
   "rfq.closed": "RFQ closed at the deadline",
+  "comment.pinned": "Comment pinned to the 3D model",
+  "comment.replied": "Reply on a pinned comment",
   "quote.submitted": "Quote submitted",
   "quote.extraction_finished": "Workbook read by the document service",
   "quote.field_corrected": "Quote value corrected",
   "quote.confirmed": "Quote confirmed",
+  "quote.review_escalated": "Quote review overdue, escalated to the manager",
 };
 
 const STATE_WORD: Record<string, string> = {

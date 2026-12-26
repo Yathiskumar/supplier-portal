@@ -1,4 +1,5 @@
 import { Link, NavLink, Outlet } from "react-router";
+import { useLiveUpdates } from "../api/live";
 import { useAuth } from "../auth/AuthContext";
 import { useClock } from "../api/queries";
 import { formatDateTime } from "../lib/format";
@@ -8,6 +9,7 @@ import { ROLE_LABEL } from "../lib/labels";
 export function AppShell() {
   const { user, signOut } = useAuth();
   const clock = useClock();
+  useLiveUpdates(!!user);
   if (!user) return null;
 
   return (

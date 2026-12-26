@@ -5,6 +5,7 @@ import { runDueJobs } from "../src/jobs/worker";
 import { AuditLog } from "../src/models/auditLog";
 import { Job } from "../src/models/job";
 import { Notification } from "../src/models/notification";
+import { Quote } from "../src/models/quote";
 import { Rfq } from "../src/models/rfq";
 import {
   app,
@@ -57,7 +58,8 @@ describe("deadline jobs", () => {
     await submit(a).expect(201); // A has quoted, B has not
 
     const res = await advance({ days: 20, hours: 1 }).expect(200); // 23 hours before the deadline
-    expect(res.body.jobsRun).toBe(1);
+    // Two jobs were due: the reminder, and the review time limit of A's quote.
+    expect(res.body.jobsRun).toBe(2);
 
     const notes = await Notification.find();
     expect(notes).toHaveLength(1);
@@ -158,5 +160,64 @@ describe("simulated clock", () => {
     await advance({ days: 5 }).expect(200);
     const res = await request(app).post("/clock/reset").set(...bearer(manager)).expect(200);
     expect(res.body.offsetMs).toBe(0);
+  });
+});
+
+// The buyer has 5 days (REVIEW_LIMIT_DAYS) to confirm a quote.
+describe("escalation of an overdue quote review", () => {
+  const escalated = (token: string) => request(app).get("/quotes/escalated").set(...bearer(token));
+
+  it("escalates a quote the buyer has not confirmed within the time limit, once, as a system audit entry", async () => {
+    const quote = (await submit(a).expect(201)).body.quote;
+
+    await advance({ days: 4, hours: 23 }).expect(200);
+    expect((await Quote.findById(quote._id))!.escalatedAt).toBeUndefined();
+
+    await advance({ hours: 2 }).expect(200);
+    expect((await Quote.findById(quote._id))!.escalatedAt).toBeTruthy();
+
+    // Running the worker again does not escalate it twice.
+    await runDueJobs();
+    const audit = await AuditLog.find({ action: "quote.review_escalated" });
+    expect(audit).toHaveLength(1);
+    expect(audit[0].actorRole).toBe("system");
+    expect(audit[0].entityId.toString()).toBe(quote._id);
+
+    const list = (await escalated(manager).expect(200)).body.escalations;
+    expect(list).toHaveLength(1);
+    expect(list[0].quoteId).toBe(quote._id);
+  });
+
+  it("does not escalate a quote the buyer confirmed in time", async () => {
+    const quote = (await submit(a).expect(201)).body.quote;
+    await request(app).post(`/quotes/${quote._id}/confirm`).set(...bearer(buyer)).expect(200);
+
+    await advance({ days: 6 }).expect(200);
+    expect((await Quote.findById(quote._id))!.escalatedAt).toBeUndefined();
+    expect(await AuditLog.countDocuments({ action: "quote.review_escalated" })).toBe(0);
+  });
+
+  it("does not escalate a version the supplier has replaced, and leaves the list once the buyer confirms", async () => {
+    const first = (await submit(a).expect(201)).body.quote;
+    await advance({ days: 1 }).expect(200);
+    const second = (await submit(a).expect(201)).body.quote;
+
+    await advance({ days: 4, hours: 1 }).expect(200); // version 1 is now 5 days old
+    expect((await Quote.findById(first._id))!.escalatedAt).toBeUndefined();
+
+    await advance({ days: 1 }).expect(200); // version 2 is now 5 days old
+    expect((await Quote.findById(second._id))!.escalatedAt).toBeTruthy();
+
+    await request(app).post(`/quotes/${second._id}/confirm`).set(...bearer(buyer)).expect(200);
+    expect((await escalated(buyer).expect(200)).body.escalations).toEqual([]);
+  });
+
+  it("a supplier cannot read the overdue list and does not see the escalation on its own quote", async () => {
+    const quote = (await submit(a).expect(201)).body.quote;
+    await advance({ days: 6 }).expect(200);
+
+    await escalated(a).expect(403);
+    const own = await request(app).get(`/quotes/${quote._id}`).set(...bearer(a)).expect(200);
+    expect(own.body.quote.escalatedAt).toBeUndefined();
   });
 });

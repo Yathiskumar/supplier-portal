@@ -18,6 +18,7 @@ import { COST_FIELDS, Quote } from "../models/quote";
 import { Rfq } from "../models/rfq";
 import { Supplier } from "../models/supplier";
 import { ownedBy, supplierIdOf, visibleRfqs } from "../scope";
+import { scheduleEscalation } from "./escalation";
 import { filePath } from "./extraction";
 import { quoteChecks, quoteFor } from "./view";
 
@@ -106,6 +107,8 @@ quoteRouter.post("/rfqs/:rfqId/quotes", requireRole("supplier"), async (req, res
       },
       session,
     );
+    // Typed in by hand, so it is ready for the buyer at once: start the time limit.
+    await scheduleEscalation(created._id, session);
     return created;
   });
   res.status(201).json({ quote: quoteFor(quote, user) });
@@ -189,6 +192,29 @@ quoteRouter.get("/rfqs/:rfqId/quotes", async (req, res) => {
 
   const quotes = await Quote.find({ rfqId: rfq._id, ...ownedBy(user) }).sort({ supplierId: 1, version: 1 });
   res.json({ quotes: quotes.map((q) => quoteFor(q, user)) });
+});
+
+// Staff: quotes whose review is overdue and has been escalated to the manager.
+// Declared before "/quotes/:id" so the word "escalated" is not read as an ID.
+quoteRouter.get("/quotes/escalated", requireRole("buyer", "manager"), async (_req, res) => {
+  const quotes = await Quote.find({ escalatedAt: { $exists: true }, confirmedAt: { $exists: false } }).sort({
+    escalatedAt: 1,
+  });
+  const [rfqs, suppliers] = await Promise.all([
+    Rfq.find({ _id: { $in: quotes.map((q) => q.rfqId) } }, "title"),
+    Supplier.find({ _id: { $in: quotes.map((q) => q.supplierId) } }, "name"),
+  ]);
+  res.json({
+    escalations: quotes.map((q) => ({
+      quoteId: q._id,
+      rfqId: q.rfqId,
+      rfqTitle: rfqs.find((r) => r._id.equals(q.rfqId))?.title,
+      supplierName: suppliers.find((s) => s._id.equals(q.supplierId))?.name,
+      version: q.version,
+      submittedAt: q.submittedAt,
+      escalatedAt: q.escalatedAt,
+    })),
+  });
 });
 
 // One quote version by ID. Another supplier's quote looks the same as a missing one.

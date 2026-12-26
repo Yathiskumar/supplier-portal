@@ -58,7 +58,7 @@ export async function supplierIdByState(state: string): Promise<string> {
 }
 
 export async function partId(): Promise<string> {
-  return (await Part.findOne())!.id;
+  return (await Part.findOne({ partNumber: "P-1001" }))!.id;
 }
 
 export function inDays(days: number): string {

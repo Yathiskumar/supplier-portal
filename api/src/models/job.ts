@@ -1,12 +1,12 @@
 import { Schema, model, type InferSchemaType } from "mongoose";
 
-export const JOB_TYPES = ["rfq.reminder", "rfq.close", "doc.extract"] as const;
+export const JOB_TYPES = ["rfq.reminder", "rfq.close", "doc.extract", "quote.escalate"] as const;
 export type JobType = (typeof JOB_TYPES)[number];
 
 // One scheduled task. The worker loop in jobs/worker.ts picks these up.
 const jobSchema = new Schema({
   type: { type: String, enum: JOB_TYPES, required: true },
-  // The record the job is about: an RFQ for deadline jobs, a quote for extraction.
+  // The record the job is about: an RFQ for deadline jobs, a quote for extraction and escalation.
   targetId: { type: Schema.Types.ObjectId, required: true },
   // When the job is due, in simulated time. Date(0) means "as soon as possible".
   runAt: { type: Date, required: true },

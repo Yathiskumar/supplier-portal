@@ -1,6 +1,7 @@
+import { isLive } from "./live";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
-import type { AuditEntry, Clock, Notice, Part, Quote, Rfq, Supplier, SupplierState } from "./types";
+import type { Anchor, AuditEntry, Clock, Escalation, Notice, PinnedComment, Part, Quote, Rfq, Supplier, SupplierState } from "./types";
 
 // One hook per piece of server data. TanStack Query keeps the result in a
 // cache under the queryKey, so two screens asking for the same data share it.
@@ -86,9 +87,10 @@ export const useQuotes = (rfqId: string) =>
   useQuery({
     queryKey: ["quotes", rfqId],
     queryFn: async () => (await api<{ quotes: Quote[] }>(`/rfqs/${rfqId}/quotes`)).quotes,
-    // Every 2 seconds while a workbook is being read, otherwise every 15, so a
-    // buyer also sees a quote that arrives while the page is open.
-    refetchInterval: (query) => (query.state.data?.some(isBeingRead) ? 2000 : 15000),
+    // Changes normally arrive over the live connection (api/live.ts). Asking
+    // again on a timer is the fallback: every 2 seconds while a workbook is
+    // being read and the live connection is down, otherwise every 15.
+    refetchInterval: (query) => (!isLive() && query.state.data?.some(isBeingRead) ? 2000 : 15000),
     // Keep checking even when the browser tab is not in front.
     refetchIntervalInBackground: true,
   });
@@ -131,7 +133,11 @@ export function useReviewQuote(rfqId: string) {
   const confirm = useMutation({
     mutationFn: async (quoteId: string) =>
       (await api<{ quote: Quote }>(`/quotes/${quoteId}/confirm`, { method: "POST" })).quote,
-    onSuccess: store,
+    onSuccess: (quote) => {
+      store(quote);
+      // A confirmed quote is no longer overdue.
+      void queryClient.invalidateQueries({ queryKey: ["escalations"] });
+    },
   });
   return { correct, confirm };
 }
@@ -195,3 +201,51 @@ export function useMoveClock() {
     onSuccess: () => queryClient.invalidateQueries(),
   });
 }
+
+// The comments pinned to an RFQ's 3D model. A supplier gets its own thread,
+// staff get every supplier's. Asked for only once the RFQ has been sent.
+export const useComments = (rfqId: string, enabled: boolean) =>
+  useQuery({
+    queryKey: ["comments", rfqId],
+    queryFn: async () => (await api<{ comments: PinnedComment[] }>(`/rfqs/${rfqId}/comments`)).comments,
+    enabled,
+    refetchInterval: 15000,
+    refetchIntervalInBackground: true,
+  });
+
+// Pin a new comment, or reply on an existing pin. Both answer with the whole
+// pin, which is put into the cached list so it shows at once.
+export function useWriteComment(rfqId: string) {
+  const queryClient = useQueryClient();
+  const store = (comment: PinnedComment) =>
+    queryClient.setQueryData<PinnedComment[]>(["comments", rfqId], (old = []) =>
+      old.some((c) => c._id === comment._id)
+        ? old.map((c) => (c._id === comment._id ? comment : c))
+        : [...old, comment],
+    );
+  const pin = useMutation({
+    // `supplierId` is sent by the buyer to say whose thread. The API ignores it from a supplier.
+    mutationFn: async (input: { anchor: Anchor; text: string; supplierId?: string }) =>
+      (await api<{ comment: PinnedComment }>(`/rfqs/${rfqId}/comments`, { method: "POST", body: input })).comment,
+    onSuccess: store,
+  });
+  const reply = useMutation({
+    mutationFn: async (input: { commentId: string; text: string }) =>
+      (
+        await api<{ comment: PinnedComment }>(`/comments/${input.commentId}/replies`, {
+          method: "POST",
+          body: { text: input.text },
+        })
+      ).comment,
+    onSuccess: store,
+  });
+  return { pin, reply };
+}
+
+// Staff: quotes that waited too long for the buyer's review.
+export const useEscalations = (enabled: boolean) =>
+  useQuery({
+    queryKey: ["escalations"],
+    queryFn: async () => (await api<{ escalations: Escalation[] }>("/quotes/escalated")).escalations,
+    enabled,
+  });

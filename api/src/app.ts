@@ -1,3 +1,4 @@
+import { commentRouter } from "./comments/routes";
 import express from "express";
 import { auditRouter } from "./audit/routes";
 import { authRouter } from "./auth/routes";
@@ -28,6 +29,7 @@ export function createApp() {
   app.use("/notifications", notificationRouter);
   app.use("/files", fileRouter);
   app.use("/internal", internalRouter); // service-to-service, guarded by a shared secret
+  app.use(commentRouter); // /rfqs/:rfqId/comments and /comments/:id/replies
   app.use(quoteRouter); // /rfqs/:rfqId/quotes and /quotes/:id
 
   app.use((_req, _res) => {

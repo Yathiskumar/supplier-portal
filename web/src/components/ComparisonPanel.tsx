@@ -353,6 +353,11 @@ function ReviewCell(props: { quote?: Quote; canReview: boolean; busy: boolean; o
           {left} flagged {left === 1 ? "value" : "values"} to check first
         </div>
       )}
+      {quote.escalatedAt && (
+        <div className="cell-sub grid-overdue">
+          Review overdue. Escalated to the manager on {formatDateTime(quote.escalatedAt)}.
+        </div>
+      )}
     </>
   );
 }

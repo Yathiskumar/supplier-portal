@@ -108,6 +108,8 @@ const quoteSchema = new Schema({
   // Set when the buyer has checked every flagged figure.
   confirmedBy: { type: Schema.Types.ObjectId, ref: "User" },
   confirmedAt: { type: Date },
+  // Set by the escalation job when the buyer has not reviewed the quote in time.
+  escalatedAt: { type: Date },
 });
 
 // Finds a supplier's versions in order, and makes a duplicate version number impossible.

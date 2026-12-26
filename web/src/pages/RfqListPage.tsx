@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { useClock, useMySupplier, useNotices, useParts, useRfqs } from "../api/queries";
+import { useClock, useMySupplier, useEscalations, useNotices, useParts, useRfqs } from "../api/queries";
 import { useAuth } from "../auth/AuthContext";
 import { Badge } from "../components/Badge";
 import { PageHeader } from "../components/PageHeader";
@@ -18,6 +18,7 @@ export function RfqListPage() {
   const isSupplier = user?.role === "supplier";
   const mySupplier = useMySupplier(isSupplier);
   const notices = useNotices(isSupplier);
+  const escalations = useEscalations(!!user && !isSupplier);
 
   const header = isSupplier ? (
     <PageHeader title="Invitations" subtitle="Requests for quotation sent to your company" />
@@ -75,6 +76,22 @@ export function RfqListPage() {
                   {formatDateTime(notice.deadline)}. No quote had been received from your company.
                 </div>
                 <div className="cell-sub">{formatDateTime(notice.createdAt)}</div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {escalations.data && escalations.data.length > 0 && (
+        <div className="panel">
+          <h2 className="panel-title">Overdue quote reviews</h2>
+          <ul className="notice-list">
+            {escalations.data.map((item) => (
+              <li key={item.quoteId}>
+                <div>
+                  The quote from {item.supplierName} for <Link to={`/rfqs/${item.rfqId}`}>{item.rfqTitle}</Link> has
+                  not been confirmed. It was received on {formatDateTime(item.submittedAt)}.
+                </div>
+                <div className="cell-sub">Escalated to the manager on {formatDateTime(item.escalatedAt)}</div>
               </li>
             ))}
           </ul>

@@ -135,14 +135,15 @@ describe("supplier isolation: RFQs", () => {
 
 describe("supplier isolation: parts", () => {
   it("a supplier sees only the parts of the RFQs it was invited to", async () => {
-    expect((await get(buyer, "/parts").expect(200)).body.parts).toHaveLength(1);
+    // The catalogue has two parts. The RFQ is for one of them.
+    expect((await get(buyer, "/parts").expect(200)).body.parts).toHaveLength(2);
     expect((await get(a, "/parts").expect(200)).body.parts).toHaveLength(1);
     expect((await get(outsider, "/parts").expect(200)).body.parts).toEqual([]);
     await request(app).get("/parts").expect(401);
   });
 
   it("a supplier can load the 3D model only for a part it was invited to quote on", async () => {
-    const part = await Part.findOneAndUpdate({}, { modelFile: "toycar.glb" }, { new: true });
+    const part = await Part.findOneAndUpdate({ partNumber: "P-1001" }, { modelFile: "toycar.glb" }, { new: true });
     const url = `/parts/${part!._id}/model`;
 
     const res = await get(a, url).expect(200);
@@ -150,6 +151,71 @@ describe("supplier isolation: parts", () => {
     await get(buyer, url).expect(200);
     await get(outsider, url).expect(404);
     await request(app).get(url).expect(401);
+
+    // The file from before optimisation follows the same rule, and is "not found" when a part keeps none.
+    await get(a, `${url}?file=original`).expect(404);
+    await Part.updateOne({ _id: part!._id }, { modelOriginalFile: "toycar.glb" });
+    await get(a, `${url}?file=original`).expect(200);
+    await get(outsider, `${url}?file=original`).expect(404);
+  });
+});
+
+describe("supplier isolation: comments pinned to the 3D model", () => {
+  const anchor = { meshName: "ToyCar", point: [1, 2, 3], normal: [0, 1, 0] };
+  const pin = (token: string, body: Record<string, unknown> = {}) =>
+    request(app)
+      .post(`/rfqs/${rfqId}/comments`)
+      .set(...bearer(token))
+      .send({ anchor, text: "What tolerance here?", ...body });
+  const reply = (token: string, id: string) =>
+    request(app).post(`/comments/${id}/replies`).set(...bearer(token)).send({ text: "A reply" });
+
+  it("a supplier sees only its own thread, the buyer sees every thread", async () => {
+    await pin(a).expect(201);
+    await pin(b).expect(201);
+
+    const ofA = (await get(a, `/rfqs/${rfqId}/comments`).expect(200)).body.comments;
+    expect(ofA).toHaveLength(1);
+    expect(ofA[0].supplierId).toBe(aId);
+    expect((await get(b, `/rfqs/${rfqId}/comments`).expect(200)).body.comments).toHaveLength(1);
+    expect((await get(buyer, `/rfqs/${rfqId}/comments`).expect(200)).body.comments).toHaveLength(2);
+    expect((await get(manager, `/rfqs/${rfqId}/comments`).expect(200)).body.comments).toHaveLength(2);
+  });
+
+  it("a supplier cannot pin a comment into another supplier's thread by sending its ID", async () => {
+    const res = await pin(a, { supplierId: bId }).expect(201);
+    expect(res.body.comment.supplierId).toBe(aId);
+    expect((await get(b, `/rfqs/${rfqId}/comments`).expect(200)).body.comments).toEqual([]);
+  });
+
+  it("a supplier cannot reply on another supplier's pin, and cannot tell it exists", async () => {
+    const ofA = (await pin(a).expect(201)).body.comment;
+
+    const res = await reply(b, ofA._id).expect(404);
+    const missing = await reply(b, "000000000000000000000000").expect(404);
+    expect(res.body).toEqual(missing.body);
+
+    await reply(a, ofA._id).expect(201);
+    const afterBuyer = (await reply(buyer, ofA._id).expect(201)).body.comment;
+    expect(afterBuyer.messages.map((m: { authorRole: string }) => m.authorRole)).toEqual([
+      "supplier",
+      "supplier",
+      "buyer",
+    ]);
+  });
+
+  it("a supplier that was not invited can neither read nor write", async () => {
+    await get(outsider, `/rfqs/${rfqId}/comments`).expect(404);
+    await pin(outsider).expect(404);
+  });
+
+  it("the buyer writes into one named supplier's thread, which must be on the bid list", async () => {
+    await pin(buyer, { supplierId: aId }).expect(201);
+    expect((await get(a, `/rfqs/${rfqId}/comments`).expect(200)).body.comments).toHaveLength(1);
+    expect((await get(b, `/rfqs/${rfqId}/comments`).expect(200)).body.comments).toEqual([]);
+
+    await pin(buyer, { supplierId: await supplierIdByState("candidate") }).expect(400);
+    await pin(manager, { supplierId: aId }).expect(403);
   });
 });
 

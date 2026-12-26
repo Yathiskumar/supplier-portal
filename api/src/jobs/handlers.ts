@@ -6,6 +6,7 @@ import type { JobType } from "../models/job";
 import { Notification } from "../models/notification";
 import { Quote } from "../models/quote";
 import { Rfq } from "../models/rfq";
+import { escalateReview } from "../quotes/escalation";
 import { giveUpExtraction, requestExtraction } from "../quotes/extraction";
 import { changeRfqStatus } from "../rfqs/service";
 
@@ -74,6 +75,8 @@ const quickRetry = { maxAttempts: 5, retryDelayMs: (n: number) => 30_000 * n };
 export const JOBS: Record<JobType, JobKind> = {
   "rfq.reminder": { run: sendReminder, ...quickRetry },
   "rfq.close": { run: closeRfq, ...quickRetry },
+  // The buyer's time limit for reviewing a quote has passed.
+  "quote.escalate": { run: escalateReview, ...quickRetry },
   // The document service may be down for a while, so this one keeps trying
   // for more than an hour: 15 s, 30 s, ... up to 2 minutes between tries.
   "doc.extract": {

@@ -1,4 +1,5 @@
 import { Box3, Mesh, Vector3, type Object3D } from "three";
+import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { ApiError, readSession } from "../api/client";
 
@@ -18,23 +19,35 @@ export interface LoadedModel {
 // part (or the same page opened again) reuses the finished result.
 const cache = new Map<string, Promise<LoadedModel>>();
 
-export function loadModel(partId: string, onProgress: (fraction: number) => void): Promise<LoadedModel> {
-  let model = cache.get(partId);
+// "original" is the file from before optimisation, for parts that keep one.
+export type ModelFile = "current" | "original";
+
+export function loadModel(
+  partId: string,
+  file: ModelFile,
+  onProgress: (fraction: number) => void,
+): Promise<LoadedModel> {
+  const key = `${partId}/${file}`;
+  let model = cache.get(key);
   if (!model) {
-    model = download(partId, onProgress);
-    cache.set(partId, model);
+    model = download(partId, file, onProgress);
+    cache.set(key, model);
     // A failed download is not kept, so the next try starts again.
-    model.catch(() => cache.delete(partId));
+    model.catch(() => cache.delete(key));
   }
   return model;
 }
 
-async function download(partId: string, onProgress: (fraction: number) => void): Promise<LoadedModel> {
+async function download(
+  partId: string,
+  file: ModelFile,
+  onProgress: (fraction: number) => void,
+): Promise<LoadedModel> {
   const started = performance.now();
   const token = readSession<{ token: string }>()?.token;
   // The model comes through the API, not from a public folder, so the same
   // access rules apply to it as to everything else.
-  const res = await fetch(`/api/parts/${partId}/model`, {
+  const res = await fetch(`/api/parts/${partId}/model${file === "original" ? "?file=original" : ""}`, {
     headers: token ? { authorization: `Bearer ${token}` } : {},
   });
   if (!res.ok || !res.body) throw new ApiError(res.status, "MODEL_FAILED", "The 3D model could not be loaded.");
@@ -58,14 +71,20 @@ async function download(partId: string, onProgress: (fraction: number) => void):
     offset += chunk.length;
   }
 
-  const gltf = await new GLTFLoader().parseAsync(bytes.buffer, "");
+  // An optimised model is packed with Meshopt (tools/model-optimise). The
+  // decoder is part of three.js, so nothing is fetched from the internet.
+  const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(bytes.buffer, "");
   const scene = gltf.scene;
   scene.updateMatrixWorld(true);
 
   const parts: LoadedModel["parts"] = [];
   let triangles = 0;
+  const names = new Set<string>();
   scene.traverse((object) => {
     if (!(object instanceof Mesh)) return;
+    // A comment pin finds its mesh by name, so every mesh needs a name of its own.
+    if (!object.name || names.has(object.name)) object.name = `${object.name || "mesh"}#${parts.length}`;
+    names.add(object.name);
     parts.push({ mesh: object, home: object.position.clone() });
     const geometry = object.geometry;
     triangles += (geometry.index ? geometry.index.count : geometry.attributes.position.count) / 3;

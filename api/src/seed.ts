@@ -6,12 +6,21 @@ import { Supplier } from "./models/supplier";
 import { User } from "./models/user";
 import { siteCode } from "./suppliers/service";
 
-// The one seeded part. Its model is the Khronos "ToyCar" sample (CC0), see the README.
+// The seeded parts. Both models are Khronos glTF samples, see the README.
 const SEED_PART = {
   partNumber: "P-1001",
   name: "Toy car assembly",
   modelFile: "toycar.glb",
   modelCredit: 'Model: "Toy Car" by Guido Odendahl, Khronos glTF Sample Assets, CC0 1.0.',
+};
+// This one was 11.8 MB and was shrunk with tools/model-optimise.
+const OPTIMISED_PART = {
+  partNumber: "P-1002",
+  name: "Concept car body",
+  modelFile: "carconcept-optimised.glb",
+  modelOriginalFile: "carconcept.glb",
+  modelCredit:
+    'Model: "Car Concept" by Eric Chadwick, © 2024 Darmstadt Graphics Group GmbH, Khronos glTF Sample Assets, CC BY 4.0. Simplified and compressed for this portal.',
 };
 
 // Loads the demo data once. If users already exist, it does nothing,
@@ -20,6 +29,7 @@ export async function seedIfEmpty(): Promise<void> {
   if ((await User.countDocuments()) > 0) {
     // A database seeded before the 3D model was added gets it now.
     await Part.updateOne({ partNumber: SEED_PART.partNumber, modelFile: { $exists: false } }, { $set: SEED_PART });
+    await Part.updateOne({ partNumber: OPTIMISED_PART.partNumber }, { $setOnInsert: OPTIMISED_PART }, { upsert: true });
     return;
   }
 
@@ -74,7 +84,7 @@ export async function seedIfEmpty(): Promise<void> {
     })),
   ]);
 
-  await Part.create(SEED_PART);
+  await Part.create([SEED_PART, OPTIMISED_PART]);
 
-  console.log("Seed data loaded: 2 staff users, 4 suppliers, 1 part");
+  console.log("Seed data loaded: 2 staff users, 4 suppliers, 2 parts");
 }

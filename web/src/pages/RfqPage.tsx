@@ -1,7 +1,7 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useMemo } from "react";
 import { Link, useParams } from "react-router";
 import { ApiError } from "../api/client";
-import { useClock, useParts, useRfq } from "../api/queries";
+import { useClock, useParts, useRfq, useSuppliers } from "../api/queries";
 import { useAuth } from "../auth/AuthContext";
 import { Badge } from "../components/Badge";
 import { BidListPanel } from "../components/BidListPanel";
@@ -24,6 +24,25 @@ export function RfqPage() {
   const parts = useParts();
   const clock = useClock();
   const isSupplier = user?.role === "supplier";
+  const suppliers = useSuppliers(!!user && !isSupplier);
+
+  // Who can discuss the model. Kept the same object between renders, so the
+  // 3D viewer is not redrawn every time other data on this page refreshes.
+  const status = rfq.data?.status;
+  const bidList = rfq.data?.bidList;
+  const discussion = useMemo(() => {
+    if (!user || (status !== "sent" && status !== "closed")) return undefined;
+    return {
+      rfqId: id,
+      canWrite: user.role !== "manager",
+      threads: isSupplier
+        ? []
+        : (bidList ?? []).map((entry) => ({
+            id: entry.supplierId,
+            name: suppliers.data?.find((s) => s._id === entry.supplierId)?.name ?? "Supplier",
+          })),
+    };
+  }, [user, status, bidList, suppliers.data, isSupplier, id]);
   const listName = isSupplier ? "Invitations" : "RFQs";
 
   const breadcrumb = (title: string) => (
@@ -68,7 +87,7 @@ export function RfqPage() {
 
   const data = rfq.data;
   const part = parts.data.find((p) => p._id === data.partId);
-  const status =
+  const statusLabel =
     isSupplier && (data.status === "sent" || data.status === "closed")
       ? INVITATION_STATUS[data.status]
       : RFQ_STATUS[data.status];
@@ -77,7 +96,7 @@ export function RfqPage() {
     <>
       <PageHeader
         title={data.title}
-        badge={<Badge label={status.label} tone={status.tone} />}
+        badge={<Badge label={statusLabel.label} tone={statusLabel.tone} />}
         breadcrumb={breadcrumb(data.title)}
       />
       {user && !isSupplier && <RfqNextStep rfq={data} role={user.role} />}
@@ -133,7 +152,7 @@ export function RfqPage() {
             </div>
           }
         >
-          <PartViewer part={part} />
+          <PartViewer part={part} discussion={discussion} />
         </Suspense>
       )}
       {isSupplier && (
