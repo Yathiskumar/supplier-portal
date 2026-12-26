@@ -16,6 +16,7 @@ export function AppShell() {
           </Link>
           <nav className="nav" aria-label="Main">
             <NavLink to="/rfqs">{user.role === "supplier" ? "Invitations" : "RFQs"}</NavLink>
+            {user.role !== "supplier" && <NavLink to="/suppliers">Suppliers</NavLink>}
           </nav>
           <div className="topbar-user">
             <div>

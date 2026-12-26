@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
-import type { Clock, Part, Quote, Rfq, Supplier } from "./types";
+import type { Clock, Part, Quote, Rfq, Supplier, SupplierState } from "./types";
 
 // One hook per piece of server data. TanStack Query keeps the result in a
 // cache under the queryKey, so two screens asking for the same data share it.
@@ -134,4 +134,21 @@ export function useReviewQuote(rfqId: string) {
     onSuccess: store,
   });
   return { correct, confirm };
+}
+
+// Manager: move a supplier to another state. The API checks that the move is
+// allowed and writes it to the audit log. The supplier list is fetched again
+// afterwards, so bid lists also show the new state.
+export function useChangeSupplierState() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { supplierId: string; to: SupplierState; reason?: string }) =>
+      (
+        await api<{ supplier: Supplier }>(`/suppliers/${input.supplierId}/state`, {
+          method: "POST",
+          body: { to: input.to, ...(input.reason ? { reason: input.reason } : {}) },
+        })
+      ).supplier,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["suppliers"] }),
+  });
 }

@@ -45,6 +45,8 @@ export interface Supplier {
   name: string;
   country: string;
   state: SupplierState;
+  // Set while blocked: the state the supplier returns to when unblocked.
+  blockedFrom?: SupplierState;
   sites: { _id: string; name: string; country: string; supplierCode?: string }[];
 }
 

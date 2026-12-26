@@ -516,6 +516,22 @@ textarea.input {
   color: var(--danger-fg);
 }
 
+/* Small buttons side by side inside a table row. */
+.row-actions {
+  display: flex;
+  gap: var(--s2);
+}
+.btn-sm {
+  height: 28px;
+  padding: 0 var(--s3);
+  font-size: var(--text-sm);
+}
+/* A form shown above a table instead of below a status bar. */
+.step-form-top {
+  border-top: 0;
+  border-bottom: 1px solid var(--border);
+}
+
 .state-message {
   padding: var(--s6) var(--s4);
   text-align: center;
