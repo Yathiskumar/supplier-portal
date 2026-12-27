@@ -216,7 +216,7 @@ export const PartViewer = memo(function PartViewer({ part, discussion }: { part:
             <span>
               {model.parts.length} {model.parts.length === 1 ? "part" : "parts"}
             </span>
-            <span>{(model.bytes / 1_048_576).toFixed(1)} MB</span>
+            <span>{(model.bytes / 1_000_000).toFixed(1)} MB</span>
             <span>Loaded in {(model.loadMs / 1000).toFixed(2)} s</span>
             <span>
               {measuring ? (
