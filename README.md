@@ -9,7 +9,7 @@ A supplier portal for sending RFQs and comparing quotes. It has four parts, each
 | `doc-service` | Python (FastAPI) service that reads a supplier's cost breakdown workbook |
 | `mongo` | MongoDB, the system of record |
 
-Contents: [Run](#run) · [Seeded data](#seeded-data) · [A short tour](#a-short-tour) · [Click count](#sending-an-rfq-click-count) · [3D viewer](#3d-viewer) · [Live updates](#live-updates) · [Deadlines and the clock](#testing-deadlines-with-the-simulated-clock) · [Document service](#document-service) · [Tests](#tests) · [API](#api) · [Not built](#what-is-not-built) · [Assumptions](#assumptions) · [AI tools](#ai-tools-used)
+Contents: [Run](#run) · [Seeded data](#seeded-data) · [A short tour](#a-short-tour) · [Click count](#sending-an-rfq-click-count) · [3D viewer](#3d-viewer) · [Live updates](#live-updates) · [Deadlines and the clock](#testing-deadlines-with-the-simulated-clock) · [Document service](#document-service) · [Tests](#tests) · [API](#api) · [Not built](#what-is-not-built) · [Plan versus build](#plan-versus-build) · [Assumptions](#assumptions) · [AI tools](#ai-tools-used)
 
 ## Run
 
@@ -328,6 +328,18 @@ Three of the optional items are not in this build. They are covered in the desig
 - **Languages.** The interface is in English only.
 
 Also left out on purpose: supplier self-registration (suppliers are seeded), email (reminders are in-portal notifications), and the PLM and ERP connections (parts and models are seeded).
+
+## Plan versus build
+
+The build follows the plan I sent for Part A: the same four containers, the same libraries, and the same order of steps, with the path from upload to buyer confirmation finished before most of the screens. What changed:
+
+| Plan | Build |
+|---|---|
+| Plus items: escalation first, then model optimisation | Both are built, in that order. Live updates over WebSocket were added as a third, because the upload status and the comparison grid were already polling and a change stream made that simple to replace |
+| One seeded part | Two. The second is the larger model used for the optimisation numbers |
+| Supplier state changes in the UI were on the list of things to cut first | Not cut. The Suppliers page lets the manager move a supplier between states |
+| Reminders shown in the UI, not emailed | As planned |
+| Nothing else was on the cut list | Nothing required was cut. Local AI extraction, award and languages were never in the plan and are not built |
 
 ## Assumptions
 
