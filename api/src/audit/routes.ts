@@ -7,6 +7,7 @@ import { Quote } from "../models/quote";
 import { Rfq } from "../models/rfq";
 import { Supplier } from "../models/supplier";
 import { User } from "../models/user";
+import { verifyChain } from "./chain";
 
 const query = z.object({
   entityType: z.enum(["supplier", "rfq", "quote"]).optional(),
@@ -25,6 +26,11 @@ auditRouter.get("/", requireAuth, requireRole("manager"), async (req, res) => {
 
   const entries = await AuditLog.find(filter).sort({ at: -1, _id: -1 }).limit(limit);
   res.json({ entries, names: await namesFor(entries) });
+});
+
+// Checks the hash chain: has any entry been changed or removed since it was written?
+auditRouter.get("/verify", requireAuth, requireRole("manager"), async (_req, res) => {
+  res.json(await verifyChain());
 });
 
 // The log stores IDs, which never change. This looks up what each ID is called

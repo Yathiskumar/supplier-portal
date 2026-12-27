@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useAudit, type AuditFilter } from "../api/queries";
+import { useAudit, useAuditChain, type AuditFilter } from "../api/queries";
 import type { AuditEntry } from "../api/types";
 import { PageHeader } from "../components/PageHeader";
 import { StateMessage } from "../components/StateMessage";
@@ -67,6 +67,7 @@ const RECORD_KIND = { supplier: "Supplier", rfq: "RFQ", quote: "Quote" };
 export function AuditPage() {
   const [filter, setFilter] = useState<AuditFilter>("all");
   const audit = useAudit(filter);
+  const chain = useAuditChain();
 
   return (
     <>
@@ -91,6 +92,18 @@ export function AuditPage() {
           </div>
         }
       />
+      {chain.data &&
+        (chain.data.ok ? (
+          <div className="alert alert-success" role="status">
+            Integrity check passed. All {chain.data.entries} entries are linked in one unbroken hash chain.
+            {chain.data.unchained > 0 &&
+              ` ${chain.data.unchained} older entries were written before the chain was added and are not covered.`}
+          </div>
+        ) : (
+          <div className="alert alert-danger" role="alert">
+            Integrity check failed. {chain.data.reason}. The log may have been changed outside the portal.
+          </div>
+        ))}
       <div className="panel">
         {audit.error ? (
           <div className="alert alert-danger" role="alert">

@@ -1,5 +1,6 @@
 import bcrypt from "bcryptjs";
 import { Types } from "mongoose";
+import { ensureAuditHead } from "./audit/chain";
 import { config } from "./config";
 import { Part } from "./models/part";
 import { Supplier } from "./models/supplier";
@@ -26,6 +27,7 @@ const OPTIMISED_PART = {
 // Loads the demo data once. If users already exist, it does nothing,
 // so restarting the containers never duplicates or resets data.
 export async function seedIfEmpty(): Promise<void> {
+  await ensureAuditHead();
   if ((await User.countDocuments()) > 0) {
     // A database seeded before the 3D model was added gets it now.
     await Part.updateOne({ partNumber: SEED_PART.partNumber, modelFile: { $exists: false } }, { $set: SEED_PART });

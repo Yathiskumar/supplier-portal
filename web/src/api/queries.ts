@@ -180,6 +180,19 @@ export const useAudit = (filter: AuditFilter) =>
       ),
   });
 
+export interface AuditChain {
+  ok: boolean;
+  entries: number;
+  unchained: number;
+  brokenAt?: number;
+  reason?: string;
+}
+
+// Manager: the result of checking the audit log's hash chain. It is asked
+// again whenever the log itself is loaded.
+export const useAuditChain = () =>
+  useQuery({ queryKey: ["audit", "chain"], queryFn: () => api<AuditChain>("/audit/verify") });
+
 // Supplier: its reminders.
 export const useNotices = (enabled: boolean) =>
   useQuery({

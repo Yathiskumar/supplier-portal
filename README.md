@@ -9,7 +9,7 @@ A supplier portal for sending RFQs and comparing quotes. It has four parts, each
 | `doc-service` | Python (FastAPI) service that reads a supplier's cost breakdown workbook |
 | `mongo` | MongoDB, the system of record |
 
-Contents: [Run](#run) · [Seeded data](#seeded-data) · [A short tour](#a-short-tour) · [Click count](#sending-an-rfq-click-count) · [3D viewer](#3d-viewer) · [Live updates](#live-updates) · [Deadlines and the clock](#testing-deadlines-with-the-simulated-clock) · [Document service](#document-service) · [Tests](#tests) · [API](#api) · [Not built](#what-is-not-built) · [Plan versus build](#plan-versus-build) · [Assumptions](#assumptions) · [AI tools](#ai-tools-used)
+Contents: [Run](#run) · [Seeded data](#seeded-data) · [A short tour](#a-short-tour) · [Completion checks](#completion-checks) · [End-to-end check](#end-to-end-check) · [Click count](#sending-an-rfq-click-count) · [3D viewer](#3d-viewer) · [Live updates](#live-updates) · [Deadlines and the clock](#testing-deadlines-with-the-simulated-clock) · [Document service](#document-service) · [Tests](#tests) · [Audit log](#audit-log-and-its-hash-chain) · [API](#api) · [Not built](#what-is-not-built) · [Plan versus build](#plan-versus-build) · [After the plan review](#changes-after-the-plan-review) · [Assumptions](#assumptions) · [AI tools](#ai-tools-used)
 
 ## Run
 
@@ -58,6 +58,53 @@ No RFQ is seeded. Creating and sending one takes six clicks (see below), and it 
 5. As the buyer, open the RFQ. The comparison grid shows Cobalt's figures with five highlighted cells. Correct them in place, then **Confirm**. Answer Cobalt's comment in the viewer.
 6. Sign in as `borealis@supplier.test`. It sees the RFQ, but none of Cobalt's quote, file or comments.
 7. As the manager, open **Test clock** and move the time past the deadline. The RFQ closes and a late upload is refused. **Audit log** shows every step above.
+
+## Completion checks
+
+My plan gave every step a point at which I call it done. This is each of those checks and how to see it for yourself.
+
+| # | Step | Done when | How to see it |
+|---|---|---|---|
+| 1 | Compose, seed data, sign-in, roles | a clean clone starts with one command | `docker compose up --build`, then sign in at http://localhost:3000 with a seeded user |
+| 2 | State machine, RFQ life cycle, quote versions, isolation, audit log | tests pass for the state machine, bid list rule and isolation | `cd api && npm test`: `stateMachine`, `supplierState`, `bidList`, `isolation` and `auditChain` test files |
+| 3 | Simulated clock, reminder, deadline close | moving the clock sends the reminder, then blocks late quotes | `deadline` test file. By hand: **Test clock** page as the manager, tour step 7 |
+| 4 | Document service, template, three sample workbooks | pytest asserts the expected flags on all three | `docker compose run --rm --no-deps doc-service pytest` |
+| 5 | Upload to buyer confirmation, through the API | a correction is stored next to the original value | `docker compose run --rm e2e` (see below), and the `upload` test file |
+| 6 | Buyer and supplier screens, comparison grid | an RFQ is sent in six clicks or fewer | counted in [Click count](#sending-an-rfq-click-count): 5 for the buyer, 1 for the manager |
+| 7 | 3D viewer, pins, per-supplier threads | pins hold their place and a supplier sees only its own thread | By hand: tour steps 4 to 6, then switch to the exploded view and the pin stays on its part. The thread rule is in the `isolation` test file |
+| 8 | README, click count, 3D measurements | it runs from the README alone on a clean clone | I cloned the repository into an empty folder and followed only this file. Numbers are in [3D viewer](#3d-viewer) |
+| 9 | Plus items: escalation, then model optimisation | only after steps 1 to 8 | [Escalation](#escalation) and [Model optimisation](#model-optimisation). Escalation is also in the `deadline` test file |
+
+## End-to-end check
+
+One script runs the main flow against the running project, through the same API calls the web app makes: the buyer sends an RFQ, a supplier uploads a workbook with mistakes, the document service flags them, the buyer corrects them and confirms.
+
+With the project up (`docker compose up --build` in another terminal):
+
+```
+docker compose run --rm e2e
+```
+
+Nothing has to be installed for this; it runs `scripts/e2e.mjs` in a small Node.js container on the same network. With Node.js 22 or newer you can also run `node scripts/e2e.mjs` directly.
+
+It prints one line per check and exits with 1 if any failed:
+
+```
+PASS  buyer sends the RFQ to the suppliers  (status sent)
+PASS  supplier uploads a workbook; the API answers at once with status queued  (HTTP 202)
+PASS  the document service reads the file in the background  (status done)
+PASS  the mistakes in the workbook are flagged for the buyer  (flagged: tooling, logistics, margin, totalUnitPrice, currency)
+PASS  confirming is refused while flags are open  (HTTP 409)
+PASS  another supplier cannot read this quote  (HTTP 404)
+PASS  buyer corrects every flagged figure  (5 corrected)
+PASS  the supplier's original figures are kept next to the corrections
+PASS  the supplier does not see the buyer's corrections
+PASS  buyer confirms the quote  (HTTP 200)
+PASS  every step is in the audit log  (8 entries for this quote)
+PASS  the audit log's hash chain is unbroken  (14 entries checked)
+```
+
+Each run adds one new RFQ named "End-to-end check" with the time. It does not move the test clock or delete anything, so it is safe to run more than once.
 
 ## Sign in with curl
 
@@ -262,6 +309,27 @@ What happens when things go wrong:
 | A broken workbook | Status `failed` with the reason, for example `NOT_A_WORKBOOK` |
 | The deadline passes while a file waits in the queue | The quote counts: the deadline is checked when the file is uploaded, not when it is read |
 
+### Who retries an upload, and what the supplier sees
+
+The supplier never retries. Once the API has answered an upload, the file is saved and a job for it is in the database, written in the same transaction as the quote. From then on the **job worker inside the API** owns it:
+
+- The worker sends the file to the document service. If the service is down, the worker tries again after 15 s, then 30 s, 45 s and so on, up to 2 minutes apart, for 40 tries (a little over an hour).
+- The job is a row in MongoDB, not something held in memory, so the retries carry on after the API restarts.
+- If every try fails, the worker marks the upload `failed` with a reason.
+
+On the supplier's screen, in the same order:
+
+| Status shown | Meaning |
+|---|---|
+| **Waiting to be read** | The file is saved and safe. It stays like this for as long as the document service is down. The supplier does not have to stay on the page or upload again |
+| **Being read** | The document service has the file |
+| **Read** | The figures and any flags are shown |
+| **Could not be read** | Shown with the reason, and the supplier is asked to upload again. This is the only case where the supplier has to act |
+
+The status changes on its own, without a reload. If the deadline passes while a file is waiting, the quote still counts, because the deadline is checked when the file arrives.
+
+What I would add for production, described in the design document: the supplier's position in the queue, a banner for everyone when the document service is down, and a pause on new tries after repeated failures so a struggling service is not flooded.
+
 The two services share a secret (`DOC_SERVICE_TOKEN` / `SERVICE_TOKEN` in `docker-compose.yml`). The callback route accepts only that secret, not a user token, and the document service posts results only to the address in its own configuration.
 
 ## Tests
@@ -282,7 +350,25 @@ docker compose run --rm --no-deps doc-service pytest
 
 They run the three samples and assert the expected flags, and they upload broken files.
 
-The API tests cover the supplier state machine, the bid list rule, the RFQ life cycle, the audit log, supplier isolation, the deadline jobs with the simulated clock, and the upload path: the call-back, retries when the document service is down, buyer corrections and file isolation. They also cover pinned comments (a supplier cannot read or write another supplier's thread), the review escalation, and the live socket (no token, a supplier receiving only its own events).
+The API tests cover the supplier state machine, the bid list rule, the RFQ life cycle, the audit log and its hash chain, supplier isolation, the deadline jobs with the simulated clock, and the upload path: the call-back, retries when the document service is down, buyer corrections and file isolation. They also cover pinned comments (a supplier cannot read or write another supplier's thread), the review escalation, and the live socket (no token, a supplier receiving only its own events).
+
+## Audit log and its hash chain
+
+Every state change, approval, upload, correction and confirmation writes one audit entry, in the same transaction as the change itself. The portal has no route that changes or deletes an entry.
+
+That alone does not stop someone with direct access to the database. So each entry also carries a hash that ties it to the entry before it:
+
+```
+hash = SHA-256( previous entry's hash + this entry's content )
+```
+
+Changing an old entry changes its hash, and then the next entry no longer points to it, so one edit breaks the chain from that point on. A removed entry leaves a gap in the numbering. A small "end of chain" record holds the number and hash of the newest entry, which catches entries removed from the end.
+
+- To check it: `GET /audit/verify` as the manager, or open the **Audit log** page, which shows the result at the top. It answers `ok: true` with the number of entries checked, or `ok: false` with the first entry that does not fit.
+- Two changes saved at the same moment cannot both take the same place in the chain. Both read the end-of-chain record inside their transaction; MongoDB reports a conflict for one of them and it runs again.
+- Tests (`api/test/auditChain.test.ts`): a normal log verifies; eight changes written at once still give one chain; an entry edited in the database, removed from the middle or removed from the end is found.
+
+Its limit: this makes tampering visible, it does not prevent it. Someone with full database access could rebuild the whole chain. The design document closes that gap by sending the newest hash outside the portal once a day; that part is not built.
 
 ## API
 
@@ -315,6 +401,7 @@ The API tests cover the supplier state machine, the bid list rule, the RFQ life 
 | `POST /comments/:id/replies` | buyer, supplier | answer in a thread |
 | `WS /live` | any signed-in user | change notices, see Live updates |
 | `GET /audit` | manager | the audit log, newest first |
+| `GET /audit/verify` | manager | check the audit log's hash chain |
 | `GET /notifications` | supplier | the caller's own reminders |
 | `GET /clock` | any signed-in user | the portal's current time |
 | `POST /clock/advance`, `/clock/reset` | manager | move the simulated clock |
@@ -341,6 +428,18 @@ The build follows the plan I sent for Part A: the same four containers, the same
 | Reminders shown in the UI, not emailed | As planned |
 | Nothing else was on the cut list | Nothing required was cut. Local AI extraction, award and languages were never in the plan and are not built |
 
+## Changes after the plan review
+
+The review of my plan came back with three comments. By then the build was past all three points, so this is what I had, and what I changed.
+
+| Comment | What the build had | What I changed and why |
+|---|---|---|
+| Audit log: tamper evidence, for example a hash chain | An append-only log written in the same transaction as each change. The hash chain was only in the design document | Built it. Append-only protects against the application, not against someone editing the database directly, and the chain is what makes that visible. It cost one extra read and write per entry, and entries are now written one after another instead of side by side, which is fine at this volume. See [Audit log](#audit-log-and-its-hash-chain) |
+| Upload retries: who retries, and what the supplier sees | The behaviour was built (the job worker retries for over an hour and the supplier sees a waiting status) but the README mentioned it in one table row | No code change. I wrote it out in full: [Who retries an upload](#who-retries-an-upload-and-what-the-supplier-sees) |
+| End-to-end check: one script for upload, flag, correction and confirmation | The same flow was covered by API tests, but those run against an in-memory database, not the running project | Added `scripts/e2e.mjs` and a Compose service for it. See [End-to-end check](#end-to-end-check) |
+
+The completion checks from the plan are listed in [Completion checks](#completion-checks).
+
 ## Assumptions
 
 - A supplier becomes Active when it wins business. As there is no award step, the manager moves a supplier from Approved to Active directly.
@@ -365,7 +464,7 @@ The build follows the plan I sent for Part A: the same four containers, the same
 - **Claude Code** for nearly all of the coding help. I decided the design first (the data model, where isolation is enforced, the job queue, how pins are anchored) and then gave it small, specific tasks: scaffolding, seed data, the sample workbooks, repetitive handlers, first drafts of tests and of the screens. I built one feature at a time, ran it, and checked it in the browser before moving on.
 - **ChatGPT** in the browser, a few times, for a second opinion on a design question.
 
-Everything it wrote I read and ran. The tests are the check I rely on most: 106 for the API (isolation, state machine, deadlines, uploads, comments, live updates) and 56 for the document service.
+Everything it wrote I read and ran. The tests are the check I rely on most: 112 for the API (isolation, state machine, deadlines, uploads, comments, live updates, the audit chain) and 56 for the document service.
 
 ## Credits
 

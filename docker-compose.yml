@@ -64,6 +64,22 @@ services:
     depends_on:
       - api
 
+  e2e:
+    # The end-to-end check. It is not started by "docker compose up".
+    # Run it while the project is up: docker compose run --rm e2e
+    image: node:22-alpine
+    profiles: ["check"]
+    environment:
+      API_URL: http://api:4000
+      SAMPLE_FILE: /samples/sample_3_missing_inconsistent.xlsx
+    volumes:
+      - ./scripts:/scripts:ro
+      - ./doc-service/samples:/samples:ro
+    command: ["node", "/scripts/e2e.mjs"]
+    depends_on:
+      - api
+      - doc-service
+
 volumes:
   mongo-data:
   file-data:
