@@ -53,9 +53,9 @@ No RFQ is seeded. Creating and sending one takes six clicks (see below), and it 
 
 1. Sign in as the buyer. **New RFQ**, type a title, **Create RFQ**. Tick the suppliers and **Send for approval**. Aster (candidate) and Delta (blocked) cannot be picked.
 2. Sign in as the manager and **Approve bid list**. Sign in as the buyer again and **Send to suppliers**.
-3. Sign in as `cobalt@supplier.test`. Open the RFQ, upload `doc-service/samples/sample_3_missing_inconsistent.xlsx`. The status moves from queued to read without a reload.
+3. Sign in as `cobalt@supplier.test`. Open the RFQ, upload `doc-service/samples/sample_3_missing_inconsistent.xlsx`. The status moves from "Waiting to be read" to "Read" without a reload.
 4. Still as Cobalt, click **Add comment** in the 3D viewer, click a spot on the model and write a question.
-5. As the buyer, open the RFQ. The comparison grid shows Cobalt's figures with five highlighted cells. Correct them in place, then **Confirm**. Answer Cobalt's comment in the viewer.
+5. As the buyer, open the RFQ. The comparison grid shows Cobalt's figures with five highlighted cells. Correct or accept them in place, then **Confirm quote**. Answer Cobalt's comment in the viewer.
 6. Sign in as `borealis@supplier.test`. It sees the RFQ, but none of Cobalt's quote, file or comments.
 7. As the manager, open **Test clock** and move the time past the deadline. The RFQ closes and a late upload is refused. **Audit log** shows every step above.
 
@@ -66,7 +66,7 @@ My plan gave every step a point at which I call it done. This is each of those c
 | # | Step | Done when | How to see it |
 |---|---|---|---|
 | 1 | Compose, seed data, sign-in, roles | a clean clone starts with one command | `docker compose up --build`, then sign in at http://localhost:3000 with a seeded user |
-| 2 | State machine, RFQ life cycle, quote versions, isolation, audit log | tests pass for the state machine, bid list rule and isolation | `cd api && npm test`: `stateMachine`, `supplierState`, `bidList`, `isolation` and `auditChain` test files |
+| 2 | State machine, RFQ life cycle, quote versions, isolation, audit log | tests pass for the state machine, bid list rule and isolation | `cd api && npm install && npm test`: `stateMachine`, `supplierState`, `bidList`, `isolation` and `auditChain` test files |
 | 3 | Simulated clock, reminder, deadline close | moving the clock sends the reminder, then blocks late quotes | `deadline` test file. By hand: **Test clock** page as the manager, tour step 7 |
 | 4 | Document service, template, three sample workbooks | pytest asserts the expected flags on all three | `docker compose run --rm --no-deps doc-service pytest` |
 | 5 | Upload to buyer confirmation, through the API | a correction is stored next to the original value | `docker compose run --rm e2e` (see below), and the `upload` test file |
