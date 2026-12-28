@@ -426,6 +426,7 @@ The build follows the plan I sent for Part A: the same four containers, the same
 | One seeded part | Two. The second is the larger model used for the optimisation numbers |
 | Supplier state changes in the UI were on the list of things to cut first | Not cut. The Suppliers page lets the manager move a supplier between states |
 | Reminders shown in the UI, not emailed | As planned |
+| AI tools: Claude Code, and sometimes ChatGPT for a second opinion | Claude Code only. I did not use ChatGPT |
 | Nothing else was on the cut list | Nothing required was cut. Local AI extraction, award and languages were never in the plan and are not built |
 
 ## Changes after the plan review
@@ -462,7 +463,7 @@ The completion checks from the plan are listed in [Completion checks](#completio
 ## AI tools used
 
 - **Claude Code** for nearly all of the coding help. I decided the design first (the data model, where isolation is enforced, the job queue, how pins are anchored) and then gave it small, specific tasks: scaffolding, seed data, the sample workbooks, repetitive handlers, first drafts of tests and of the screens. I built one feature at a time, ran it, and checked it in the browser before moving on.
-- **ChatGPT** in the browser, a few times, for a second opinion on a design question.
+- **ChatGPT**: my plan said I might ask it for a second opinion on a design question. In the end I did not use it. Claude Code was the only AI tool.
 
 Everything it wrote I read and ran. The tests are the check I rely on most: 112 for the API (isolation, state machine, deadlines, uploads, comments, live updates, the audit chain) and 56 for the document service.
 
